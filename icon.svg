@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#0D0D0D"/>
+  <circle cx="256" cy="226" r="118" fill="none" stroke="#D4AF37" stroke-width="14"/>
+  <path d="M256 138 L306 226 L256 314 L206 226 Z" fill="none" stroke="#D4AF37" stroke-width="12" stroke-linejoin="round"/>
+  <line x1="256" y1="176" x2="256" y2="284" stroke="#D4AF37" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="256" cy="258" r="13" fill="#D4AF37"/>
+  <text x="256" y="418" text-anchor="middle" font-family="Amiri, serif" font-size="88" font-weight="700" fill="#D4AF37">أثر</text>
+</svg>
