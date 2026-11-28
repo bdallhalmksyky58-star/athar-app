@@ -10,7 +10,7 @@
 <title>أثر | ATHAR</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -44,6 +44,8 @@ a{color:var(--gold);}
 .btn-sm{padding:8px 18px;font-size:13.5px;border-radius:999px;width:auto;}
 .btn-pill{padding:8px 20px;font-size:14px;border-radius:999px;width:auto;}
 .btn[disabled]{background:#3a3a42;color:#8a8a8a;cursor:not-allowed;}
+.btn-danger{background:#3a1f1f;color:#ff9c9c;border:1.5px solid #6b2f2f;}
+.btn-ok{background:#1f3a26;color:#9cffb4;border:1.5px solid #2f6b3f;}
 
 /* inputs */
 .field{width:100%;background:var(--card);border:1.5px solid transparent;border-radius:12px;
@@ -69,14 +71,20 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
 /* avatar */
 .avatar{width:44px;height:44px;border-radius:50%;background:var(--gold);color:#15110a;
   display:inline-flex;align-items:center;justify-content:center;font-family:'Amiri',serif;
-  font-size:22px;font-weight:700;flex:none;}
+  font-size:22px;font-weight:700;flex:none;overflow:hidden;position:relative;}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .avatar.big{width:92px;height:92px;font-size:44px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--gold);}
 .avatar.ring{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--gold),0 0 0 8px var(--bg),0 0 0 9px var(--gold2);}
+.cambadge{position:absolute;bottom:0;left:0;background:var(--gold);color:#15110a;
+  width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:14px;border:2px solid var(--bg);}
 
 /* badge */
 .badge{display:inline-block;border:1.5px solid var(--gold);color:var(--gold);
   border-radius:999px;padding:3px 16px;font-size:12.5px;font-weight:700;}
 .badge.fill{background:var(--gold);color:#15110a;border-color:var(--gold);}
+.tag{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:999px;
+  padding:2px 10px;font-size:11.5px;color:var(--muted);}
 
 /* top logo */
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
@@ -117,20 +125,62 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line);}
 .toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);
   background:var(--gold);color:#15110a;font-weight:700;font-size:14px;
-  padding:10px 22px;border-radius:999px;opacity:0;pointer-events:none;transition:.3s;z-index:99;}
+  padding:10px 22px;border-radius:999px;opacity:0;pointer-events:none;transition:.3s;z-index:99;
+  max-width:88%;text-align:center;}
 .toast.show{opacity:1;}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:80;}
 .sheet.show{display:block;}
 .sheetbox{position:absolute;bottom:0;left:50%;transform:translateX(-50%);
-  width:min(480px,100%);background:var(--card2);border-radius:20px 20px 0 0;padding:18px;}
+  width:min(480px,100%);background:var(--card2);border-radius:20px 20px 0 0;padding:18px;
+  max-height:80vh;overflow:auto;}
 .sheetbox button{display:block;width:100%;text-align:right;background:none;border:none;
   color:var(--ivory);font-family:'Cairo',sans-serif;font-size:15.5px;font-weight:600;
   padding:14px 6px;border-bottom:1px solid var(--line);cursor:pointer;}
 .sheetbox button:last-child{border-bottom:none;color:var(--gold);}
+
+/* app bits */
+.spinner{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--gold);
+  border-radius:50%;animation:spin .8s linear infinite;margin:60px auto 12px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;color:var(--muted);font-size:13.5px;padding:34px 10px;line-height:2}
+.postimg{width:100%;max-height:460px;object-fit:cover;border-radius:14px;margin:12px 0 4px;
+  display:block;background:var(--card2)}
+.postactions{display:flex;gap:20px;align-items:center;font-size:13px;color:var(--muted);margin-top:12px}
+.icobtn{background:none;border:none;color:var(--muted);font-size:13px;font-family:'Cairo',sans-serif;
+  cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:4px 0}
+.icobtn.on{color:var(--gold)}
+.icobtn.big{font-size:15px}
+.modrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.errbox{background:#3a1f1f;color:#ffb3b3;border-radius:12px;padding:12px 14px;font-size:13.5px;
+  line-height:1.8;margin-bottom:14px;display:none;text-align:right}
+.errbox.show{display:block}
+.dashed{border:1.5px dashed var(--gold);border-radius:14px;padding:18px;text-align:center;
+  color:var(--gold);font-weight:600;font-size:14px;margin:8px 0 16px;cursor:pointer}
+.preview{width:100%;border-radius:14px;margin:0 0 16px;display:none;max-height:320px;object-fit:cover}
+.li{border-bottom:1px solid var(--line);padding:14px 0}
+.li:last-child{border-bottom:none}
+.small{font-size:12.5px;line-height:1.9}
 </style>
 </head>
 <body>
 <div class="app" id="app">
+
+<!-- 0) BOOT -->
+<section class="screen active no-nav" id="s-boot">
+  <div class="spinner"></div>
+  <div class="center muted" style="font-size:13px">جارٍ التحميل…</div>
+</section>
+
+<!-- 0b) SETUP NOT DONE -->
+<section class="screen no-nav" id="s-setup">
+  <div class="center" style="margin-top:60px">
+    <h2>لسه محتاج ربط Firebase</h2>
+    <p class="muted small" style="margin-top:14px">
+      افتح ملف <b class="gold">firebase-config.js</b> في GitHub، والصق فيه بيانات مشروع Firebase بتاعك،
+      وبعدها اضغط Commit changes.
+    </p>
+  </div>
+</section>
 
 <!-- 1) SPLASH -->
 <section class="screen no-nav" id="s-splash">
@@ -144,8 +194,8 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
     <div class="name">أثر</div>
     <div class="latin">A T H A R</div>
     <div class="tag">اترك أثرًا لا يمحوه الزمن.</div>
-    <button class="btn btn-gold" style="max-width:300px" data-go="#/auth">ابدأ رحلتك معنا</button>
-    <div class="founder">المؤسس: <b>عبدالله المكسيكي</b><br>Abdullah El Mexican · Founder &amp; Developer</div>
+    <button class="btn btn-gold" style="max-width:300px" id="splash-start">ابدأ رحلتك معنا</button>
+    <div class="founder">من تأسيس <b>عبدالله المكسيكي</b><br>Abdullah El Mexican · Founder &amp; Developer</div>
   </div>
 </section>
 
@@ -159,26 +209,29 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
     <button class="chip on grow" id="tab-signup" style="padding:12px;font-size:15px">حساب جديد</button>
     <button class="chip grow" id="tab-login" style="padding:12px;font-size:15px">تسجيل الدخول</button>
   </div>
+  <div class="errbox" id="auth-err"></div>
+
   <div id="form-signup">
     <label class="flabel">الاسم</label>
-    <input class="field" placeholder="اسمك كما يظهر للقرّاء">
+    <input class="field" id="su-name" placeholder="اسمك كما يظهر للقرّاء" autocomplete="name">
     <label class="flabel">المعرف الفريد</label>
-    <input class="field" placeholder="username@" dir="ltr" style="text-align:left">
+    <input class="field" id="su-user" placeholder="username" dir="ltr" style="text-align:left" autocomplete="off">
     <label class="flabel">البريد الإلكتروني</label>
-    <input class="field" placeholder="name@example.com" dir="ltr" style="text-align:left">
+    <input class="field" id="su-email" type="email" placeholder="name@example.com" dir="ltr" style="text-align:left" autocomplete="email">
     <label class="flabel">كلمة المرور</label>
-    <input class="field" type="password" placeholder="••••••••" dir="ltr" style="text-align:left">
-    <button class="btn btn-gold" data-go="#/home">إنشاء الحساب</button>
+    <input class="field" id="su-pass" type="password" placeholder="٦ حروف على الأقل" dir="ltr" style="text-align:left" autocomplete="new-password">
+    <button class="btn btn-gold" id="btn-signup">إنشاء الحساب</button>
   </div>
+
   <div id="form-login" style="display:none">
-    <label class="flabel">البريد الإلكتروني أو المعرف</label>
-    <input class="field" placeholder="name@example.com" dir="ltr" style="text-align:left">
+    <label class="flabel">البريد الإلكتروني</label>
+    <input class="field" id="li-email" type="email" placeholder="name@example.com" dir="ltr" style="text-align:left" autocomplete="email">
     <label class="flabel">كلمة المرور</label>
-    <input class="field" type="password" placeholder="••••••••" dir="ltr" style="text-align:left">
-    <button class="btn btn-gold" data-go="#/home">تسجيل الدخول</button>
+    <input class="field" id="li-pass" type="password" placeholder="••••••••" dir="ltr" style="text-align:left" autocomplete="current-password">
+    <button class="btn btn-gold" id="btn-login">تسجيل الدخول</button>
+    <button class="icobtn" id="btn-forgot" style="margin:14px auto 0;display:block">نسيت كلمة المرور؟</button>
   </div>
-  <div class="divider">أو</div>
-  <button class="btn btn-ghost" data-go="#/home">المتابعة عبر Google</button>
+
   <div class="founder center">من تأسيس <b>عبدالله المكسيكي</b><br>Abdullah El Mexican · Founder &amp; Developer</div>
 </section>
 
@@ -188,40 +241,7 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
     <span class="wordmark">أثر</span>
     <svg width="30" height="30" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#D4AF37" stroke-width="5"/><path d="M50 26 L62 50 L50 74 L38 50 Z" fill="none" stroke="#D4AF37" stroke-width="4"/></svg>
   </div>
-
-  <div class="card">
-    <div class="row" style="margin-bottom:10px">
-      <div class="avatar">ك</div>
-      <div class="grow"><b>اسم الكاتب</b><div class="muted" style="font-size:12px">خاطرة</div></div>
-    </div>
-    <p class="amiri center" style="font-size:17px;line-height:2.1;margin:6px 0">نص الخاطرة يظهر هنا مقتطعًا في أسطر قليلة…</p>
-    <div class="row muted" style="font-size:13px;gap:18px">
-      <span>♡ ٢٤</span><span>💬 ٦</span><span>↗ مشاركة</span>
-    </div>
-  </div>
-
-  <div class="card" style="border:1px solid var(--line)">
-    <div class="row spread" style="margin-bottom:10px">
-      <span class="badge">إعلان</span>
-      <span class="muted" style="font-size:11px">AdMob Native</span>
-    </div>
-    <div style="background:var(--card2);border-radius:10px;height:110px;margin-bottom:12px"></div>
-    <b>عنوان الإعلان</b>
-    <div class="muted" style="font-size:13px;margin:4px 0 12px">وصف مختصر للإعلان</div>
-    <button class="btn btn-ghost btn-pill">اعرف المزيد</button>
-  </div>
-
-  <div class="card">
-    <div class="row" style="margin-bottom:10px">
-      <div class="avatar">ك</div>
-      <div class="grow"><b>اسم الكاتب</b><div class="muted" style="font-size:12px">قصيدة</div></div>
-      <span class="badge">مروَّج</span>
-    </div>
-    <p class="amiri center" style="font-size:17px;line-height:2.1;margin:6px 0">تمضي الليالي وتبقى<br>كلماتُنا في الضياء</p>
-    <div class="row muted" style="font-size:13px;gap:18px">
-      <span>♡ ١١٢</span><span>💬 ١٨</span><span>↗ مشاركة</span>
-    </div>
-  </div>
+  <div id="feed"><div class="spinner"></div></div>
 </section>
 
 <!-- 4) EXPLORE -->
@@ -229,44 +249,14 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
   <div class="card" style="border-radius:999px;padding:4px 18px;margin-bottom:18px">
     <div class="row">
       <span style="color:var(--gold)">⌕</span>
-      <input class="field" style="background:none;border:none;margin:0;padding:10px 6px" placeholder="ابحث عن كاتب أو منشور…">
+      <input class="field" id="x-q" style="background:none;border:none;margin:0;padding:10px 6px" placeholder="ابحث عن كاتب أو منشور…">
     </div>
   </div>
   <div class="chips" style="margin-bottom:16px">
     <button class="chip on grow" id="xtab-writers" style="padding:10px">كُتّاب</button>
     <button class="chip grow" id="xtab-posts" style="padding:10px">منشورات</button>
   </div>
-  <div id="x-writers">
-    <div class="chips" style="margin-bottom:16px">
-      <button class="chip on">الكل</button><button class="chip">شعراء</button>
-      <button class="chip">كُتّاب</button><button class="chip">روائيون</button>
-    </div>
-    <h3 style="font-size:18px;margin-bottom:12px">كُتّاب مقترحون</h3>
-    <div class="row" style="margin-bottom:16px">
-      <div class="avatar">ك</div>
-      <div class="grow"><b>اسم الكاتب</b><div class="muted" style="font-size:12px">شاعر</div></div>
-      <button class="btn btn-ghost btn-pill follow-btn">تابع</button>
-    </div>
-    <div class="row" style="margin-bottom:16px">
-      <div class="avatar">ك</div>
-      <div class="grow"><b>اسم الكاتب</b><div class="muted" style="font-size:12px">كاتب خواطر</div></div>
-      <button class="btn btn-ghost btn-pill follow-btn">تابع</button>
-    </div>
-    <div class="row" style="margin-bottom:22px">
-      <div class="avatar">ك</div>
-      <div class="grow"><b>اسم الكاتب</b><div class="muted" style="font-size:12px">روائي</div></div>
-      <button class="btn btn-ghost btn-pill follow-btn">تابع</button>
-    </div>
-    <h3 style="font-size:18px;margin-bottom:12px">منشورات رائجة</h3>
-    <div class="card"><b class="amiri gold" style="font-size:17px">عنوان القصيدة</b>
-      <div class="muted" style="font-size:12.5px">اسم الكاتب · قصيدة</div></div>
-  </div>
-  <div id="x-posts" style="display:none">
-    <div class="card"><b class="amiri gold" style="font-size:17px">عنوان القصيدة</b>
-      <div class="muted" style="font-size:12.5px">اسم الكاتب · قصيدة</div></div>
-    <div class="card"><b class="amiri gold" style="font-size:17px">عنوان الخاطرة</b>
-      <div class="muted" style="font-size:12.5px">اسم الكاتب · خاطرة</div></div>
-  </div>
+  <div id="explore-list"><div class="spinner"></div></div>
 </section>
 
 <!-- 5) PUBLISH -->
@@ -275,19 +265,23 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
     <h2 style="font-size:22px">منشور جديد</h2>
     <div class="row">
       <button class="btn btn-gold btn-sm" id="publish-btn">نشر</button>
-      <button class="xbtn" data-go="#/home">✕</button>
+      <button class="xbtn" id="pub-close">✕</button>
     </div>
   </div>
   <div class="chips" style="margin-bottom:20px" id="pub-types">
-    <button class="chip on">قصيدة</button><button class="chip">خاطرة</button>
-    <button class="chip">رواية</button><button class="chip">صورة</button>
+    <button class="chip on" data-type="قصيدة">قصيدة</button>
+    <button class="chip" data-type="خاطرة">خاطرة</button>
+    <button class="chip" data-type="رواية">رواية</button>
+    <button class="chip" data-type="صورة">صورة</button>
   </div>
-  <input class="field amiri" style="background:none;border:none;border-bottom:1px solid var(--line);border-radius:0;font-size:20px;color:var(--gold)" placeholder="عنوان العمل">
+  <input class="field amiri" id="pub-title" style="background:none;border:none;border-bottom:1px solid var(--line);border-radius:0;font-size:20px;color:var(--gold)" placeholder="عنوان العمل">
   <textarea class="field amiri" rows="7" id="pub-body" style="background:none;border:none;font-size:17px;line-height:2.1;resize:none" placeholder="اكتب قصيدتك هنا… كل بيت في سطر"></textarea>
-  <div style="border:1.5px dashed var(--gold);border-radius:14px;padding:22px;text-align:center;color:var(--gold);font-weight:600;font-size:14px;margin:8px 0 16px">+ إضافة صورة (اختياري)</div>
+  <div class="dashed" id="pub-imgbtn">+ إضافة صورة (اختياري)</div>
+  <input type="file" id="pub-img" accept="image/*" style="display:none">
+  <img class="preview" id="pub-preview" alt="">
   <div class="row spread muted" style="font-size:12px">
-    <span>تُنشر فورًا ويمكن الإبلاغ عنه</span>
-    <span id="pub-count">٠ / ٢٠٠٠ حرف</span>
+    <span>تُنشر فورًا ويمكن الإبلاغ عنها</span>
+    <span id="pub-count">٠ / ٥٠٠٠ حرف</span>
   </div>
 </section>
 
@@ -297,194 +291,127 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
     <h2>الإشعارات</h2>
     <button class="btn btn-ghost btn-sm" id="mark-read">تعليم الكل كمقروء</button>
   </div>
-  <div class="chips" style="margin-bottom:16px">
-    <button class="chip on">الكل</button><button class="chip">غير المقروءة</button>
-  </div>
-  <div class="card row unread"><div class="avatar">ك</div>
-    <div class="grow"><div style="font-size:14px"><b>اسم الكاتب</b> أعجبه عملك «عنوان القصيدة»</div>
-    <div class="muted" style="font-size:12px">قبل ٥ دقائق</div></div>
-    <span class="dot" style="width:9px;height:9px;border-radius:50%;background:var(--gold)"></span></div>
-  <div class="card row unread"><div class="avatar">ك</div>
-    <div class="grow"><div style="font-size:14px"><b>اسم الكاتب</b> علّق على خاطرتك: «نصٌّ جميل…»</div>
-    <div class="muted" style="font-size:12px">قبل ساعة</div></div>
-    <span class="dot" style="width:9px;height:9px;border-radius:50%;background:var(--gold)"></span></div>
-  <div class="card row"><div class="avatar">ك</div>
-    <div class="grow"><div style="font-size:14px"><b>اسم الكاتب</b> بدأ بمتابعتك</div>
-    <div class="muted" style="font-size:12px">أمس</div></div></div>
-  <div class="card row"><div class="avatar">أ</div>
-    <div class="grow"><div style="font-size:14px">فريق <b>أثر</b>: أهلًا بك في المجتمع. نسعد بأثرك — <span class="muted">المؤسس عبدالله المكسيكي</span></div>
-    <div class="muted" style="font-size:12px">قبل يومين</div></div></div>
-  <div class="card row"><div class="avatar">ك</div>
-    <div class="grow"><div style="font-size:14px"><b>اسم الكاتب</b> أعجبه عملك «عنوان الخاطرة»</div>
-    <div class="muted" style="font-size:12px">قبل ٣ أيام</div></div></div>
+  <div id="notif-list"><div class="spinner"></div></div>
 </section>
 
-<!-- 7) PROFILE -->
+<!-- 7) PROFILE (mine) -->
 <section class="screen" id="s-profile">
   <div class="row spread" style="margin-bottom:10px">
     <button class="xbtn" id="profile-menu">⋯</button>
-    <button class="xbtn" data-go="#/home">→</button>
+    <span class="wordmark">أثر</span>
   </div>
   <div class="center">
-    <div class="avatar big">ك</div>
-    <h1 style="font-size:28px;margin:14px 0 2px;color:var(--ivory)">عبدالله المكسيكي</h1>
-    <div class="muted" style="font-size:13px">Abdullah El Mexican · @abdullah</div>
-    <div style="margin:12px 0"><span class="badge">المؤسس</span></div>
-    <p class="amiri" style="font-size:15px;color:var(--ivory)">نبذة الكاتب تظهر هنا في سطرين أو ثلاثة.</p>
+    <div class="avatar big" id="my-avatar" style="cursor:pointer">
+      <span id="my-initial">أ</span>
+      <span class="cambadge">📷</span>
+    </div>
+    <h1 id="my-name" style="font-size:28px;margin:14px 0 2px;color:var(--ivory)">…</h1>
+    <div class="muted" style="font-size:13px" id="my-username">@…</div>
+    <div style="margin:12px 0" id="my-role"></div>
+    <p class="amiri" style="font-size:15px;color:var(--ivory)" id="my-bio">—</p>
   </div>
   <div class="row" style="justify-content:center;gap:44px;margin:14px 0 18px">
-    <div class="center"><b style="font-size:17px">—</b><div class="muted" style="font-size:12px">منشورات</div></div>
-    <div class="center"><b style="font-size:17px">—</b><div class="muted" style="font-size:12px">متابِعون</div></div>
-    <div class="center"><b style="font-size:17px">—</b><div class="muted" style="font-size:12px">يتابع</div></div>
+    <div class="center"><b style="font-size:17px" id="my-posts">٠</b><div class="muted" style="font-size:12px">منشورات</div></div>
+    <div class="center"><b style="font-size:17px" id="my-followers">٠</b><div class="muted" style="font-size:12px">متابِعون</div></div>
+    <div class="center"><b style="font-size:17px" id="my-following">٠</b><div class="muted" style="font-size:12px">يتابع</div></div>
   </div>
   <div class="row" style="gap:10px;justify-content:center;margin-bottom:20px">
-    <button class="btn btn-gold btn-pill">تابع</button>
-    <button class="btn btn-ghost btn-pill">تعديل الملف</button>
+    <button class="btn btn-gold btn-pill" id="btn-edit">تعديل الملف</button>
   </div>
   <div class="chips" style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px">
     <button class="chip on-o grow">الأعمال</button>
-    <button class="chip grow" id="likes-tab">الإعجابات</button>
   </div>
-  <div class="card center">
-    <span class="badge">قصيدة</span>
-    <h3 style="font-size:20px;margin:10px 0">عنوان القصيدة</h3>
-    <p class="amiri" style="font-size:16px;line-height:2.1">تمضي الليالي وتبقى<br>كلماتُنا في الضياء</p>
-    <button class="btn btn-ghost btn-pill" data-go="#/promote" style="margin-top:8px">روِّج هذا العمل</button>
-  </div>
+  <div id="my-posts-list"><div class="spinner"></div></div>
 </section>
 
-<!-- 8) VIP -->
-<section class="screen no-nav" id="s-vip">
-  <div class="row" style="justify-content:flex-end"><button class="xbtn" data-go="#/profile">✕</button></div>
-  <div class="center" style="margin:8px 0 20px">
-    <svg width="72" height="72" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#D4AF37" stroke-width="2.6"/><path d="M50 24 L63 50 L50 76 L37 50 Z" fill="none" stroke="#D4AF37" stroke-width="2.4"/><line x1="50" y1="38" x2="50" y2="64" stroke="#D4AF37" stroke-width="2"/></svg>
-    <h1 style="font-size:30px;letter-spacing:.12em;font-family:'Cairo',sans-serif;font-weight:800">ATHAR VIP</h1>
-    <div class="amiri gold" style="font-size:16px;margin-top:6px">لكاتبٍ يريد أن يترك أثرًا أعمق</div>
-  </div>
-  <div style="margin-bottom:22px;line-height:2.4;font-size:14.5px">
-    <div>✓ تجربة بلا إعلانات</div>
-    <div>✓ شارة ذهبية بجانب اسمك</div>
-    <div>✓ حد نص أطول للروايات</div>
-    <div>✓ جدولة النشر وإحصائيات متقدمة لأعمالك</div>
-    <div>✓ حصة أكبر من المساعد الذكي (لاحقًا)</div>
-  </div>
-  <div class="row" style="gap:10px;margin-bottom:16px" id="vip-plans">
-    <div class="card grow center plan" style="margin:0;cursor:pointer"><b style="font-size:17px">شهري</b><div class="muted" style="font-size:12px">السعر يُحدد لاحقًا</div></div>
-    <div class="card grow center plan bordered" style="margin:0;cursor:pointer"><b style="font-size:17px">سنوي</b><div class="muted" style="font-size:12px">السعر يُحدد لاحقًا</div><span class="badge fill" style="margin-top:6px">الأوفر</span></div>
-  </div>
-  <button class="btn btn-gold" id="vip-sub">اشترك الآن</button>
-  <p class="muted center" style="font-size:11.5px;line-height:1.9;margin-top:14px">يتجدد الاشتراك تلقائيًا ويمكن إلغاؤه في أي وقت من Google Play.<br>الميزات الأساسية تبقى مجانية للجميع.</p>
-</section>
-
-<!-- 9) PROMOTE -->
-<section class="screen no-nav" id="s-promote">
+<!-- 8) EDIT PROFILE -->
+<section class="screen no-nav" id="s-edit">
   <div class="screenhead">
-    <h2 style="font-size:22px">ترويج عمل</h2>
-    <button class="xbtn" data-go="#/profile">✕</button>
+    <h2 style="font-size:22px">تعديل الملف</h2>
+    <button class="xbtn" id="edit-close">✕</button>
   </div>
-  <label class="flabel">العمل المختار</label>
-  <div class="card"><b class="amiri gold" style="font-size:17px">عنوان القصيدة</b>
-    <div class="muted" style="font-size:12.5px">قصيدة · نُشرت قبل يومين</div></div>
-  <label class="flabel">مدة الترويج</label>
-  <div class="chips" id="promo-days" style="margin-bottom:18px">
-    <button class="chip on grow" style="padding:14px">٣ أيام<br><span class="muted" style="font-size:11px">السعر لاحقًا</span></button>
-    <button class="chip grow" style="padding:14px">٧ أيام<br><span class="muted" style="font-size:11px">السعر لاحقًا</span></button>
-    <button class="chip grow" style="padding:14px">١٤ يومًا<br><span class="muted" style="font-size:11px">السعر لاحقًا</span></button>
-  </div>
-  <label class="flabel">هكذا سيظهر في الخلاصة</label>
-  <div class="card bordered">
-    <div class="row" style="margin-bottom:10px">
-      <div class="avatar">ك</div>
-      <div class="grow"><b>اسم الكاتب</b></div>
-      <span class="badge">مروَّج</span>
+  <div class="center" style="margin-bottom:18px">
+    <div class="avatar big" id="edit-avatar" style="cursor:pointer">
+      <span id="edit-initial">أ</span>
+      <span class="cambadge">📷</span>
     </div>
-    <p class="amiri center" style="font-size:16px;line-height:2.1;margin:6px 0">تمضي الليالي وتبقى<br>كلماتُنا في الضياء</p>
+    <div class="muted small" style="margin-top:10px">اضغط على الصورة لتغييرها</div>
   </div>
-  <button class="btn btn-gold" id="promo-start" style="margin-top:10px">ابدأ الترويج</button>
-  <button class="btn btn-ghost" id="promo-free" style="margin-top:10px">أو روِّج مجانًا بمشاهدة إعلان</button>
+  <input type="file" id="edit-img" accept="image/*" style="display:none">
+  <label class="flabel">الاسم</label>
+  <input class="field" id="edit-name" placeholder="اسمك">
+  <label class="flabel">نبذة عنك</label>
+  <textarea class="field" id="edit-bio" rows="3" placeholder="سطرين عنك…" style="resize:none"></textarea>
+  <button class="btn btn-gold" id="edit-save">حفظ</button>
+  <button class="btn btn-ghost" id="edit-logout" style="margin-top:10px">تسجيل الخروج</button>
 </section>
 
-<!-- 10) VERIFICATION REQUEST (locked in v1) -->
-<section class="screen no-nav" id="s-verify">
-  <div class="screenhead">
-    <h2 style="font-size:22px">طلب التوثيق</h2>
-    <button class="xbtn" data-go="#/profile">✕</button>
+<!-- 9) OTHER USER PROFILE -->
+<section class="screen" id="s-user">
+  <div class="row spread" style="margin-bottom:10px">
+    <button class="xbtn" id="user-back">→</button>
+    <span class="wordmark">أثر</span>
   </div>
-  <div style="border:1.5px dashed var(--gold);border-radius:12px;padding:12px;text-align:center;color:var(--gold);font-size:13.5px;font-weight:600;margin-bottom:22px">ميزة مغلقة في هذا الإصدار (تُفعَّل لاحقًا)</div>
-  <div class="row" style="align-items:flex-start;margin-bottom:18px">
-    <div class="avatar" style="width:34px;height:34px;font-size:16px">١</div>
-    <div class="grow"><b>اسمك العام</b>
-      <div class="muted" style="font-size:12.5px;margin:2px 0 8px">الاسم الذي تُعرف به ككاتب، وروابط حسابات علنية اختيارية.</div>
-      <input class="field" placeholder="رابط حساب علني (اختياري)" style="margin:0"></div>
-  </div>
-  <div class="row" style="align-items:flex-start;margin-bottom:18px">
-    <div class="avatar" style="width:34px;height:34px;font-size:16px">٢</div>
-    <div class="grow"><b>رمز التحقق</b>
-      <div class="muted" style="font-size:12.5px;margin:2px 0 8px">ضع الرمز التالي في نبذة حسابك العلني، أو اذكره في مكالمة قصيرة مع المراجع.</div>
-      <div class="card center" style="border:1.5px solid var(--gold);font-weight:800;letter-spacing:.18em;color:var(--gold);font-size:18px">ATHAR-••••</div></div>
-  </div>
-  <div class="row" style="align-items:flex-start;margin-bottom:18px">
-    <div class="avatar" style="width:34px;height:34px;font-size:16px;background:#3a3a42;color:var(--ivory)">٣</div>
-    <div class="grow"><b>مراجعة بشرية</b>
-      <div class="muted" style="font-size:12.5px;margin-top:2px">يراجع مشرف معتمد طلبك، وتصلك النتيجة مع السبب في الإشعارات.</div></div>
-  </div>
-  <div class="card" style="font-size:12.5px;color:var(--muted);line-height:1.9">🔒 لا نطلب صور هوية ولا أرقامًا شخصية. تُحذف بيانات الطلب بعد صدور القرار ويبقى سجل القرار فقط.</div>
-  <button class="btn" disabled style="margin-top:14px">إرسال الطلب</button>
-</section>
-
-<!-- 11) VERIFIED MEMBER PROFILE -->
-<section class="screen" id="s-verified">
-  <div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="xbtn" data-go="#/profile">→</button></div>
   <div class="center">
-    <div class="avatar big ring">ك</div>
-    <h1 style="font-size:26px;margin:16px 0 2px;color:var(--ivory)">اسم الكاتب <span class="gold" style="font-size:18px">✓</span></h1>
-    <div class="muted" style="font-size:13px">@username</div>
-    <div style="margin:12px 0"><span class="badge fill">ATHAR VERIFIED</span></div>
-    <p class="amiri" style="font-size:15px">نبذة الكاتب تظهر هنا.</p>
-    <button class="btn btn-gold btn-pill" style="margin-top:6px">تابِع</button>
+    <div class="avatar big" id="u-avatar"><span id="u-initial">أ</span></div>
+    <h1 id="u-name" style="font-size:26px;margin:14px 0 2px;color:var(--ivory)">…</h1>
+    <div class="muted" style="font-size:13px" id="u-username">@…</div>
+    <div style="margin:12px 0" id="u-role"></div>
+    <p class="amiri" style="font-size:15px" id="u-bio">—</p>
   </div>
-  <div class="card" style="margin-top:24px">
-    <b class="gold amiri" style="font-size:17px">الفرق بين الشارتين</b>
-    <div class="row" style="align-items:flex-start;margin-top:12px">
-      <div class="grow"><b style="font-size:14px">إداري رسمي</b>
-        <div class="muted" style="font-size:12px">للمؤسس والمشرفين المعتمدين فقط</div></div>
-      <span class="gold" style="font-size:20px">🛡</span>
+  <div class="row" style="justify-content:center;gap:44px;margin:14px 0 18px">
+    <div class="center"><b style="font-size:17px" id="u-posts">٠</b><div class="muted" style="font-size:12px">منشورات</div></div>
+    <div class="center"><b style="font-size:17px" id="u-followers">٠</b><div class="muted" style="font-size:12px">متابِعون</div></div>
+  </div>
+  <div class="row" style="gap:10px;justify-content:center;margin-bottom:20px">
+    <button class="btn btn-gold btn-pill" id="btn-follow">تابع</button>
+    <button class="btn btn-ghost btn-pill" id="btn-report-user">إبلاغ</button>
+  </div>
+  <div id="u-posts-list"><div class="spinner"></div></div>
+</section>
+
+<!-- 10) POST DETAIL -->
+<section class="screen no-nav" id="s-post">
+  <div class="screenhead">
+    <h2 style="font-size:22px">العمل</h2>
+    <button class="xbtn" id="post-back">→</button>
+  </div>
+  <div id="post-detail"><div class="spinner"></div></div>
+  <div class="card" style="margin-top:6px">
+    <div class="row" style="gap:8px">
+      <input class="field" id="cm-text" style="margin:0" placeholder="اكتب تعليقًا…">
+      <button class="btn btn-gold btn-sm" id="cm-send">إرسال</button>
     </div>
-    <div class="row" style="align-items:flex-start;margin-top:12px">
-      <div class="grow"><b style="font-size:14px">موثَّق</b>
-        <div class="muted" style="font-size:12px">هوية تمت مراجعتها + عضوية فعّالة</div></div>
-      <span class="gold" style="font-size:20px">✓</span>
+  </div>
+  <div id="comments"><div class="spinner"></div></div>
+</section>
+
+<!-- 11) MODERATION -->
+<section class="screen no-nav" id="s-mod">
+  <div class="screenhead">
+    <h2 style="font-size:22px">الإدارة</h2>
+    <button class="xbtn" id="mod-back">→</button>
+  </div>
+  <div class="chips" style="margin-bottom:16px">
+    <button class="chip on grow" id="mtab-reports" style="padding:10px">البلاغات</button>
+    <button class="chip grow" id="mtab-users" style="padding:10px">المستخدمون</button>
+  </div>
+  <div id="mod-reports"><div class="spinner"></div></div>
+  <div id="mod-users" style="display:none">
+    <div class="row" style="gap:8px;margin-bottom:14px">
+      <input class="field" id="mod-search" style="margin:0" placeholder="ابحث بالمعرف (username)">
+      <button class="btn btn-gold btn-sm" id="mod-find">بحث</button>
     </div>
+    <div id="mod-users-list"></div>
   </div>
 </section>
 
-<!-- 12) ADMIN VERIFICATION REVIEW -->
-<section class="screen no-nav" id="s-review">
-  <div class="screenhead"><h2>مراجعة التوثيق</h2></div>
-  <div class="chips" style="margin-bottom:16px">
-    <button class="chip on">قيد المراجعة</button><button class="chip">موافَق عليها</button><button class="chip">مرفوضة</button>
-  </div>
-  <div class="card">
-    <div class="row" style="margin-bottom:8px">
-      <div class="avatar">ك</div>
-      <div class="grow"><b>اسم الكاتب</b>
-        <div class="muted" style="font-size:12px">طلب قبل ٣ أيام · رمز: ATHAR-••••</div></div>
-    </div>
-    <div class="muted" style="font-size:12.5px;margin:8px 0">قائمة التحقق</div>
-    <label class="row" style="margin-bottom:8px;font-size:14px"><input type="checkbox" style="accent-color:var(--gold);width:18px;height:18px"> الرمز ظاهر في الحساب العلني</label>
-    <label class="row" style="margin-bottom:8px;font-size:14px"><input type="checkbox" style="accent-color:var(--gold);width:18px;height:18px"> الحساب العلني يطابق الاسم</label>
-    <label class="row" style="margin-bottom:12px;font-size:14px"><input type="checkbox" style="accent-color:var(--gold);width:18px;height:18px"> تمت مكالمة قصيرة (اختياري)</label>
-    <input class="field" placeholder="السبب (إلزامي عند الرفض)">
-    <div class="row" style="gap:10px">
-      <button class="btn btn-gold grow review-ok">موافقة</button>
-      <button class="btn btn-ghost grow review-no">رفض</button>
-    </div>
-  </div>
-  <div class="card" style="font-size:12px;color:var(--muted);line-height:1.9">🔒 لا تُحفظ وثائق. تُحذف بيانات الطلب بعد القرار ويُسجَّل القرار في السجل الإداري.</div>
-  <div class="card bordered">
-    <div class="row"><div class="grow"><b style="font-size:14.5px">منح الشارة الإدارية</b>
-      <div class="muted" style="font-size:12px">للمدير الرئيسي (عبدالله المكسيكي) فقط</div></div>
-      <span class="gold" style="font-size:20px">🛡</span></div>
+<!-- 12) BANNED -->
+<section class="screen no-nav" id="s-banned">
+  <div class="center" style="margin-top:60px">
+    <h2>تم إيقاف حسابك</h2>
+    <p class="muted small" id="ban-reason" style="margin-top:14px"></p>
+    <button class="btn btn-ghost" id="ban-logout" style="max-width:280px;margin:24px auto 0">تسجيل الخروج</button>
   </div>
 </section>
 
@@ -492,134 +419,46 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
 
 <!-- BOTTOM NAV -->
 <nav class="bottomnav" id="bottomnav" style="display:none">
-  <button class="navitem" data-go="#/home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-4v-6h-6v6H4a1 1 0 01-1-1z"/></svg>الرئيسية</button>
-  <button class="navitem" data-go="#/explore"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>استكشاف</button>
-  <button class="navplus" data-go="#/publish"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button class="navitem" data-go="#/notif"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 10-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2 2 0 004 0"/></svg>الإشعارات</button>
-  <button class="navitem" data-go="#/profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>ملفي</button>
+  <button class="navitem" data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-4v-6h-6v6H4a1 1 0 01-1-1z"/></svg>الرئيسية</button>
+  <button class="navitem" data-go="explore"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>استكشاف</button>
+  <button class="navplus" data-go="publish"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="navitem" data-go="notif"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 10-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9z"/><path d="M10 20a2 2 0 004 0"/></svg>الإشعارات</button>
+  <button class="navitem" data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>ملفي</button>
 </nav>
 
-<!-- PROFILE MENU SHEET -->
+<!-- PROFILE MENU -->
 <div class="sheet" id="menu-sheet">
   <div class="sheetbox">
-    <button data-go="#/vip">ATHAR VIP ✦</button>
-    <button data-go="#/verify">طلب التوثيق</button>
-    <button data-go="#/verified">معاينة ملف موثَّق</button>
-    <button data-go="#/review">مراجعة التوثيق (مشرف)</button>
-    <button id="sheet-close">إغلاق</button>
+    <button id="menu-edit">تعديل الملف</button>
+    <button id="menu-mod" style="display:none">لوحة الإدارة</button>
+    <button id="menu-close">إغلاق</button>
+  </div>
+</div>
+
+<!-- REPORT SHEET -->
+<div class="sheet" id="report-sheet">
+  <div class="sheetbox">
+    <div class="amiri gold" style="font-size:18px;margin-bottom:6px">سبب الإبلاغ</div>
+    <div class="muted small" style="margin-bottom:10px">هيوصل البلاغ لفريق الإدارة، ومش هيشوفه غيرهم.</div>
+    <button class="report-reason" data-reason="كلام مسيء أو سب">كلام مسيء أو سب</button>
+    <button class="report-reason" data-reason="محتوى غير لائق">محتوى غير لائق</button>
+    <button class="report-reason" data-reason="انتحال شخصية">انتحال شخصية</button>
+    <button class="report-reason" data-reason="إعلانات أو سبام">إعلانات أو سبام</button>
+    <button class="report-reason" data-reason="سبب آخر">سبب آخر</button>
+    <button id="report-cancel">إلغاء</button>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script>
-const SCREENS = ['splash','auth','home','explore','publish','notif','profile','vip','promote','verify','verified','review'];
-const NAV = ['home','explore','notif','profile'];
-const NAVSCREENS = ['home','explore','notif','profile','verified'];
-
-function toast(msg){
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2200);
-}
-
-function route(){
-  let h = (location.hash || '#/splash').replace('#/','');
-  if (!SCREENS.includes(h)) h = 'splash';
-  SCREENS.forEach(s => document.getElementById('s-'+s).classList.toggle('active', s===h));
-  const nav = document.getElementById('bottomnav');
-  nav.style.display = NAVSCREENS.includes(h) ? 'flex' : 'none';
-  document.querySelectorAll('.navitem').forEach(b => b.classList.toggle('on', b.dataset.go === '#/'+h));
-  window.scrollTo(0,0);
-  document.getElementById('menu-sheet').classList.remove('show');
-}
-window.addEventListener('hashchange', route);
-
-document.addEventListener('click', e => {
-  const go = e.target.closest('[data-go]');
-  if (go){ location.hash = go.dataset.go; return; }
-});
-
-// auth tabs
-const tabS = document.getElementById('tab-signup'), tabL = document.getElementById('tab-login');
-tabS.onclick = () => { tabS.classList.add('on'); tabL.classList.remove('on');
-  document.getElementById('form-signup').style.display='block';
-  document.getElementById('form-login').style.display='none'; };
-tabL.onclick = () => { tabL.classList.add('on'); tabS.classList.remove('on');
-  document.getElementById('form-login').style.display='block';
-  document.getElementById('form-signup').style.display='none'; };
-
-// explore tabs
-const xw = document.getElementById('xtab-writers'), xp = document.getElementById('xtab-posts');
-xw.onclick = () => { xw.classList.add('on'); xp.classList.remove('on');
-  document.getElementById('x-writers').style.display='block';
-  document.getElementById('x-posts').style.display='none'; };
-xp.onclick = () => { xp.classList.add('on'); xw.classList.remove('on');
-  document.getElementById('x-posts').style.display='block';
-  document.getElementById('x-writers').style.display='none'; };
-
-// generic single-select chip groups
-[['pub-types'],['promo-days']].forEach(([id]) => {
-  const box = document.getElementById(id);
-  box.addEventListener('click', e => {
-    const c = e.target.closest('.chip'); if(!c) return;
-    box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
-    c.classList.add('on');
-  });
-});
-
-// follow buttons
-document.querySelectorAll('.follow-btn').forEach(b => b.onclick = () => {
-  const on = b.textContent.trim() === 'تابع';
-  b.textContent = on ? 'تتابعه ✓' : 'تابع';
-  b.classList.toggle('btn-gold', on); b.classList.toggle('btn-ghost', !on);
-});
-
-// publish counter + submit
-const pubBody = document.getElementById('pub-body');
-const arNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-pubBody.addEventListener('input', () => {
-  document.getElementById('pub-count').textContent = arNum(pubBody.value.length) + ' / ٢٠٠٠ حرف';
-});
-document.getElementById('publish-btn').onclick = () => { toast('نُشر عملك (تجريبي) ✓'); location.hash = '#/profile'; };
-
-// notifications
-document.getElementById('mark-read').onclick = () => {
-  document.querySelectorAll('#s-notif .dot').forEach(d => d.remove());
-  toast('تم تعليم الكل كمقروء');
-};
-
-// profile menu sheet
-document.getElementById('profile-menu').onclick = () => document.getElementById('menu-sheet').classList.add('show');
-document.getElementById('sheet-close').onclick = () => document.getElementById('menu-sheet').classList.remove('show');
-document.getElementById('menu-sheet').addEventListener('click', e => {
-  if (e.target.id === 'menu-sheet') e.target.classList.remove('show');
-});
-
-// vip plans + subscribe
-document.getElementById('vip-plans').addEventListener('click', e => {
-  const p = e.target.closest('.plan'); if(!p) return;
-  document.querySelectorAll('.plan').forEach(x=>x.classList.remove('bordered'));
-  p.classList.add('bordered');
-});
-document.getElementById('vip-sub').onclick = () => toast('الاشتراك يتفعّل مع الربط بالدفع لاحقًا');
-
-// promote
-document.getElementById('promo-start').onclick = () => toast('يبدأ الترويج بعد ربط الدفع (تجريبي)');
-document.getElementById('promo-free').onclick = () => toast('مكان إعلان المكافأة (تجريبي)');
-
-// admin review
-document.querySelector('.review-ok').onclick = () => toast('تمت الموافقة وسُجِّل القرار (تجريبي)');
-document.querySelector('.review-no').onclick = () => toast('سُجِّل الرفض مع السبب (تجريبي)');
-
-// likes tab placeholder
-document.getElementById('likes-tab').onclick = () => toast('الإعجابات تظهر هنا مع البيانات لاحقًا');
-
-route();
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
-}
-</script>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app-1.js"></script>
+<script src="app-2.js"></script>
+<script src="app-3.js"></script>
+<script src="app-4.js"></script>
+<script src="app-5.js"></script>
 </body>
 </html>
