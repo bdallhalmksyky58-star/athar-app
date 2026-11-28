@@ -124,7 +124,7 @@ function isMod() { return role() === 'moderator' || role() === 'founder'; }
 function isFounder() { return role() === 'founder'; }
 
 /* ---------------- screens / router ---------------- */
-var NAV_SCREENS = ['home', 'explore', 'notif', 'profile', 'user'];
+var NAV_SCREENS = ['home', 'explore', 'notif', 'profile', 'user', 'books'];
 
 function showScreen(name) {
   var all = document.querySelectorAll('.screen');
@@ -172,6 +172,11 @@ function route() {
     case 'user': showScreen('user'); openUser(arg); break;
     case 'post': showScreen('post'); openPost(arg); break;
     case 'mod': showScreen('mod'); loadMod(); break;
+    case 'books': showScreen('books'); loadBooks(); break;
+    case 'book': showScreen('book'); openBook(arg); break;
+    case 'bookadmin': showScreen('bookadmin'); break;
+    case 'settings': showScreen('settings'); paintSettings(); break;
+    case 'stats': showScreen('stats'); loadStats(); break;
     case 'auth': case 'splash': go('home'); break;
     default: showScreen('home'); paintMe();
   }
