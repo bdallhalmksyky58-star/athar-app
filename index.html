@@ -160,7 +160,26 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
 .li{border-bottom:1px solid var(--line);padding:14px 0}
 .li:last-child{border-bottom:none}
 .small{font-size:12.5px;line-height:1.9}
+/* ---- المظهر الفاتح ---- */
+html[data-theme="light"]{
+  --bg:#FBF8F1; --card:#FFFFFF; --card2:#F3EEE1; --line:#E3DCCB;
+  --gold:#9A7420; --gold2:#7C5C15; --ivory:#1E1E1A; --muted:#6B675C;
+}
+html[data-theme="light"] .bottomnav{background:#FFFFFF}
+html[data-theme="light"] .navitem{color:#8A867A}
+html[data-theme="light"] .btn-gold,html[data-theme="light"] .navplus,
+html[data-theme="light"] .toast,html[data-theme="light"] .badge.fill{color:#fff}
+html[data-theme="light"] .btn[disabled]{background:#E6E1D3;color:#9A968A}
+html[data-theme="light"] .field::placeholder{color:#9A968A}
+html[data-theme="light"] .errbox{background:#FBE9E9;color:#8B2A2A}
+html[data-theme="light"] .btn-danger{background:#FBE9E9;color:#8B2A2A;border-color:#E0B4B4}
+html[data-theme="light"] .btn-ok{background:#E6F4E9;color:#1E6B34;border-color:#B4D9BE}
+html[data-theme="light"] .sheet{background:rgba(20,18,12,.45)}
 </style>
+<script>
+try{var _t=localStorage.getItem('athar_theme');if(_t==='light')document.documentElement.setAttribute('data-theme','light');
+var _f=localStorage.getItem('athar_fs');if(_f)document.documentElement.setAttribute('data-fs',_f);}catch(e){}
+</script>
 </head>
 <body>
 <div class="app" id="app">
@@ -308,6 +327,7 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
     <h1 id="my-name" style="font-size:28px;margin:14px 0 2px;color:var(--ivory)">…</h1>
     <div class="muted" style="font-size:13px" id="my-username">@…</div>
     <div style="margin:12px 0" id="my-role"></div>
+    <div id="my-verified" style="margin:-4px 0 10px"></div>
     <p class="amiri" style="font-size:15px;color:var(--ivory)" id="my-bio">—</p>
   </div>
   <div class="row" style="justify-content:center;gap:44px;margin:14px 0 18px">
@@ -357,6 +377,7 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
     <h1 id="u-name" style="font-size:26px;margin:14px 0 2px;color:var(--ivory)">…</h1>
     <div class="muted" style="font-size:13px" id="u-username">@…</div>
     <div style="margin:12px 0" id="u-role"></div>
+    <div id="u-verified" style="margin:-4px 0 10px"></div>
     <p class="amiri" style="font-size:15px" id="u-bio">—</p>
   </div>
   <div class="row" style="justify-content:center;gap:44px;margin:14px 0 18px">
@@ -415,6 +436,52 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
   </div>
 </section>
 
+<!-- 13) VERIFICATION REQUEST -->
+<section class="screen no-nav" id="s-verify">
+  <div class="screenhead">
+    <h2 style="font-size:22px">طلب التوثيق</h2>
+    <button class="xbtn" id="verify-back">→</button>
+  </div>
+  <div id="verify-status"></div>
+  <div id="verify-form">
+    <div class="card bordered">
+      <div class="amiri gold" style="font-size:18px">شارة موثَّق ✓</div>
+      <div class="muted small" style="margin-top:6px">علامة بتظهر جنب اسمك لكل الناس لمدة الاشتراك. مش بتغيّر أي حاجة تانية في حسابك.</div>
+    </div>
+    <label class="flabel">الخطة</label>
+    <div class="chips" id="verify-plans" style="margin-bottom:16px">
+      <button class="chip on grow" data-plan="month" style="padding:14px">شهري<br><span style="font-size:11px;opacity:.85">٢٠٠ جنيه</span></button>
+      <button class="chip grow" data-plan="year" style="padding:14px">سنوي<br><span style="font-size:11px;opacity:.85">١٠٠٠ جنيه</span></button>
+    </div>
+    <div class="card">
+      <div class="muted small">حوّل المبلغ على الرقم:</div>
+      <div class="row spread" style="margin-top:8px">
+        <b style="font-size:20px;letter-spacing:.06em" dir="ltr">01124573377</b>
+        <button class="btn btn-ghost btn-sm" id="verify-copy">نسخ</button>
+      </div>
+      <div class="muted" style="font-size:11.5px;margin-top:8px;line-height:1.8">فودافون كاش أو تحويل على نفس الرقم.</div>
+    </div>
+    <div class="dashed" id="verify-imgbtn">+ ارفع صورة إثبات التحويل</div>
+    <div class="muted" style="font-size:11.5px;line-height:1.9;margin:-6px 2px 14px">
+      اقصّ الصورة على المبلغ والتاريخ ورقم المستلم بس — من غير أي بيانات تانية.
+      صورة الإثبات بتتحذف تلقائيًا بعد ما يتراجع طلبك (قبول أو رفض).
+    </div>
+    <input type="file" id="verify-img" accept="image/*" style="display:none">
+    <img class="preview" id="verify-preview" alt="">
+    <button class="btn btn-gold" id="verify-send">إرسال الطلب</button>
+    <p class="muted center" style="font-size:11.5px;line-height:1.9;margin-top:12px">الطلب بيوصل للمؤسس بس. المراجعة عادة خلال ٢٤ ساعة.</p>
+  </div>
+</section>
+
+<!-- 14) VERIFICATION QUEUE (founder only) -->
+<section class="screen no-nav" id="s-verifyq">
+  <div class="screenhead">
+    <h2 style="font-size:22px">طلبات التوثيق</h2>
+    <button class="xbtn" id="vq-back">→</button>
+  </div>
+  <div id="vq-list"><div class="spinner"></div></div>
+</section>
+
 </div><!-- /app -->
 
 <!-- BOTTOM NAV -->
@@ -431,6 +498,8 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
   <div class="sheetbox">
     <button id="menu-edit">تعديل الملف</button>
     <button id="menu-mod" style="display:none">لوحة الإدارة</button>
+    <button id="menu-verify">طلب التوثيق ✓</button>
+    <button id="menu-verifyq" style="display:none">طلبات التوثيق (المؤسس)</button>
     <button id="menu-close">إغلاق</button>
   </div>
 </div>
@@ -460,5 +529,9 @@ label.flabel{display:block;text-align:right;color:var(--ivory);font-size:13.5px;
 <script src="app-3.js"></script>
 <script src="app-4.js"></script>
 <script src="app-5.js"></script>
+<script src="app-6.js"></script>
+<script src="app-7.js"></script>
+<script src="app-8.js"></script>
+<script src="app-9.js"></script>
 </body>
 </html>
