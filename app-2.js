@@ -45,7 +45,8 @@ function postCardHTML(p, full) {
 
 function startFeed() {
   if (state.feedUnsub) state.feedUnsub();
-  state.feedUnsub = db.collection('posts').orderBy('createdAt', 'desc').limit(20)
+  if (!state.feedLimit) state.feedLimit = 30;
+  state.feedUnsub = db.collection('posts').orderBy('createdAt', 'desc').limit(state.feedLimit)
     .onSnapshot(function (snap) {
       var arr = [];
       snap.forEach(function (d) { var o = d.data(); o.id = d.id; arr.push(o); });
@@ -64,7 +65,14 @@ function renderFeed() {
     box.innerHTML = '<div class="empty">لسه مفيش منشورات.<br>اضغط علامة + تحت وانشر أول عمل.</div>';
     return;
   }
-  box.innerHTML = list.map(function (p) { return postCardHTML(p); }).join('');
+  box.innerHTML = list.map(function (p) { return postCardHTML(p); }).join('') +
+    (state.feed.length >= (state.feedLimit || 30)
+      ? '<button class="btn btn-ghost" id="feed-more" style="margin-top:6px">حمّل منشورات أقدم</button>' : '');
+  var more = $('feed-more');
+  if (more) more.onclick = function () {
+    state.feedLimit = (state.feedLimit || 30) + 30;
+    startFeed();
+  };
 }
 
 function loadMyPosts() {
