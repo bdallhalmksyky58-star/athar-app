@@ -1,9 +1,11 @@
 /* ============================================================
-   أثر | ATHAR — منطق التطبيق — جزء 2 من 5
+   أثر | ATHAR — منطق التطبيق — جزء 2 من 9
+   المنشورات: العرض، التفاعلات (أثّر فيّ / وجع / صدقت / أبدعت)،
+   «احتفظ بالأثر»، الوسوم، شارة التوثيق، النشر
    يُحمَّل بالترتيب من index.html بعد firebase-config.js
    ============================================================ */
 
-/* ---------------- posts: render ---------------- */
+/* ---------------- posts: helpers ---------------- */
 function findPost(id) {
   var pools = [state.feed, state.explorePosts, state.myPosts];
   for (var i = 0; i < pools.length; i++) {
@@ -14,20 +16,105 @@ function findPost(id) {
   return null;
 }
 
+/* ---------------- التفاعلات ---------------- */
+var REACTS = [
+  { k: 'athar', label: 'أثّر فيّ', icon: '✦' },
+  { k: 'waja', label: 'وجع', icon: '🖤' },
+  { k: 'sadaq', label: 'صدقت', icon: '🤝' },
+  { k: 'ibda', label: 'أبدعت', icon: '👑' }
+];
+
+function reactOf(k) {
+  for (var i = 0; i < REACTS.length; i++) if (REACTS[i].k === k) return REACTS[i];
+  return REACTS[0];
+}
+
+(function injectReactCSS() {
+  var st = document.createElement('style');
+  st.textContent =
+    '.reactrow{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}' +
+    '.react-btn{display:inline-flex;align-items:center;gap:4px;background:none;border:1.5px solid var(--line);' +
+    'color:var(--muted);border-radius:999px;padding:7px 12px;font-family:Cairo,sans-serif;font-size:12.5px;' +
+    'cursor:pointer;transition:.15s;-webkit-tap-highlight-color:transparent}' +
+    '.react-btn:active{transform:scale(.94)}' +
+    '.react-btn b{color:var(--gold);font-weight:700}' +
+    '.react-btn.on{border-color:var(--gold);color:var(--gold);background:rgba(212,175,55,.08)}' +
+    '.vbadge{display:inline-block;background:#1D9BF0;color:#fff;border-radius:50%;width:16px;height:16px;' +
+    'font-size:11px;line-height:16px;text-align:center;margin-right:5px;font-weight:700;vertical-align:-2px}' +
+    '.save-btn.on{color:var(--gold)}';
+  document.head.appendChild(st);
+})();
+
+/* ---------------- شارة التوثيق في الكروت ---------------- */
+var vCache = {};
+
+function authorVerified(uid) {
+  return !!(uid && vCache[uid]);
+}
+
+function fetchVerifiedFor(posts, rerender) {
+  if (!db || typeof verifiedNow !== 'function') return;
+  var missing = [];
+  (posts || []).forEach(function (p) {
+    if (p && p.uid && !(p.uid in vCache) && missing.indexOf(p.uid) < 0) missing.push(p.uid);
+  });
+  if (!missing.length) return;
+  missing.forEach(function (uid) { vCache[uid] = false; });
+  var changed = false;
+  var left = missing.length;
+  missing.forEach(function (uid) {
+    db.collection('users').doc(uid).get().then(function (s) {
+      var u = s.exists ? s.data() : null;
+      var v = !!(u && verifiedNow(u));
+      if (v !== vCache[uid]) { vCache[uid] = v; changed = true; }
+    }).catch(function () {}).then(function () {
+      left--;
+      if (left === 0 && changed && typeof rerender === 'function') rerender();
+    });
+  });
+}
+
+/* ---------------- علاماتي (تفاعلاتي ومحفوظاتي) ---------------- */
+function loadMyMarks() {
+  if (!state.uid || !db) return;
+  if (state.marksFor === state.uid) return;
+  state.marksFor = state.uid;
+  state.myReacts = {};
+  state.mySaves = {};
+  db.collection('reactions').where('uid', '==', state.uid).limit(500).get().then(function (s) {
+    s.forEach(function (d) { var o = d.data(); state.myReacts[o.postId] = o.type; });
+    refreshPostCards();
+  }).catch(function () {});
+  db.collection('saves').where('uid', '==', state.uid).limit(500).get().then(function (s) {
+    s.forEach(function (d) { var o = d.data(); state.mySaves[o.postId] = true; });
+    refreshPostCards();
+  }).catch(function () {});
+}
+
+/* ---------------- posts: render ---------------- */
+function reactChipHTML(p, r) {
+  var on = state.myReacts && state.myReacts[p.id] === r.k;
+  var n = (p.reactCounts && p.reactCounts[r.k]) || 0;
+  return '<button class="react-btn' + (on ? ' on' : '') + '" data-post="' + esc(p.id) + '" data-react="' + r.k + '">' +
+    r.icon + ' <span>' + r.label + '</span>' + (n > 0 ? ' <b>' + num(n) + '</b>' : '') + '</button>';
+}
+
 function postCardHTML(p, full) {
-  var liked = (p.likedBy || []).indexOf(state.uid) >= 0;
   var body = String(p.body || '');
   var cut = !full && body.length > 280;
   if (cut) body = body.slice(0, 280) + '…';
   var hiddenTag = (p.hidden && isMod()) ? '<div class="tag" style="margin-bottom:8px">مخفي بواسطة الإدارة</div>' : '';
+  var saved = !!(state.mySaves && state.mySaves[p.id]);
+  var vb = authorVerified(p.uid) ? '<span class="vbadge" title="حساب موثَّق">✓</span>' : '';
   return '' +
     '<div class="card" data-postcard="' + esc(p.id) + '">' +
     hiddenTag +
     '<div class="row" style="margin-bottom:10px">' +
       '<span data-user="' + esc(p.uid) + '" style="cursor:pointer">' + avatarHTML(p) + '</span>' +
       '<div class="grow">' +
-        '<div data-user="' + esc(p.uid) + '" style="cursor:pointer;font-weight:700">' + esc(p.authorName || 'كاتب') + '</div>' +
-        '<div class="muted" style="font-size:12px">' + esc(p.type || 'عمل') + ' · ' + timeAgo(p.createdAt) + '</div>' +
+        '<div data-user="' + esc(p.uid) + '" style="cursor:pointer;font-weight:700">' + esc(p.authorName || 'كاتب') + vb + '</div>' +
+        '<div class="muted" style="font-size:12px">' + esc(p.type || 'عمل') +
+          (p.tag ? ' · ' + esc(p.tag) : '') + ' · ' + timeAgo(p.createdAt) + '</div>' +
       '</div>' +
       '<button class="icobtn post-report" data-post="' + esc(p.id) + '">⋯</button>' +
     '</div>' +
@@ -35,17 +122,35 @@ function postCardHTML(p, full) {
     (body ? '<p class="amiri" style="font-size:16.5px;line-height:2.1;margin:6px 0;white-space:pre-wrap">' + esc(body) + '</p>' : '') +
     (cut ? '<button class="icobtn post-open" data-post="' + esc(p.id) + '">اقرأ المزيد</button>' : '') +
     (p.imageThumb ? '<img class="postimg' + (full ? ' js-fullimg' : '') + '" src="' + esc(p.imageThumb) + '" alt="" loading="lazy">' : '') +
+    '<div class="reactrow">' +
+      REACTS.map(function (r) { return reactChipHTML(p, r); }).join('') +
+    '</div>' +
     '<div class="postactions">' +
-      '<button class="icobtn like ' + (liked ? 'on' : '') + '" data-post="' + esc(p.id) + '">' + (liked ? '♥' : '♡') + ' ' + num(p.likes) + '</button>' +
       '<button class="icobtn post-open" data-post="' + esc(p.id) + '">💬 ' + num(p.comments) + '</button>' +
+      '<button class="icobtn save-btn' + (saved ? ' on' : '') + '" data-post="' + esc(p.id) + '">' +
+        (saved ? '🔖 محفوظ' : '🔖 احتفظ بالأثر') + '</button>' +
       '<button class="icobtn post-share" data-post="' + esc(p.id) + '">↗ مشاركة</button>' +
     '</div>' +
     '</div>';
 }
 
+function refreshPostCards() {
+  var feed = $('feed');
+  if (feed && state.feed && state.feed.length) renderFeed();
+  if ($('my-posts-list')) renderMyPosts();
+  var ex = $('explore-list');
+  if (ex && typeof renderExplore === 'function' &&
+      ((state.exploreUsers || []).length || (state.explorePosts || []).length)) renderExplore();
+  var pd = $('post-detail');
+  if (pd && state.openPost && $('s-post') && $('s-post').classList.contains('active')) {
+    pd.innerHTML = postCardHTML(state.openPost, true);
+  }
+}
+
 function startFeed() {
   if (state.feedUnsub) state.feedUnsub();
   if (!state.feedLimit) state.feedLimit = 30;
+  loadMyMarks();
   state.feedUnsub = db.collection('posts').orderBy('createdAt', 'desc').limit(state.feedLimit)
     .onSnapshot(function (snap) {
       var arr = [];
@@ -73,6 +178,7 @@ function renderFeed() {
     state.feedLimit = (state.feedLimit || 30) + 30;
     startFeed();
   };
+  fetchVerifiedFor(list, renderFeed);
 }
 
 function loadMyPosts() {
@@ -91,6 +197,7 @@ function loadMyPosts() {
 }
 
 function renderMyPosts() {
+  if (state.profileTab && state.profileTab !== 'works') return;
   var box = $('my-posts-list');
   if (!box) return;
   var list = state.myPosts || [];
@@ -99,6 +206,9 @@ function renderMyPosts() {
     return;
   }
   box.innerHTML = list.map(function (p) { return postCardHTML(p); }).join('');
+  fetchVerifiedFor(list, function () {
+    if (!state.profileTab || state.profileTab === 'works') renderMyPosts();
+  });
 }
 
 function countMine() {
@@ -111,20 +221,80 @@ function countMine() {
   }).catch(function () {});
 }
 
-/* ---------------- likes ---------------- */
-function toggleLike(postId) {
+/* ---------------- التفاعل على منشور ---------------- */
+function toggleReaction(postId, k) {
+  if (!state.uid || !db) return;
+  if (!reactOf(k) || REACTS.map(function (r) { return r.k; }).indexOf(k) < 0) return;
   var p = findPost(postId);
-  if (!p) return;
-  var liked = (p.likedBy || []).indexOf(state.uid) >= 0;
-  var ref = db.collection('posts').doc(postId);
-  var data = {};
-  data.likedBy = liked ? FS.arrayRemove(state.uid) : FS.arrayUnion(state.uid);
-  data.likes = FS.increment(liked ? -1 : 1);
-  ref.update(data).then(function () {
-    if (!liked && p.uid !== state.uid) {
-      addActivity(p.uid, 'like', { postId: postId, postTitle: p.title || '' });
+  state.myReacts = state.myReacts || {};
+  var myNow = state.myReacts[postId] || null;
+  var rref = db.collection('reactions').doc(postId + '_' + state.uid);
+  var pref = db.collection('posts').doc(postId);
+
+  if (myNow === k) {
+    // شيل التفاعل
+    delete state.myReacts[postId];
+    if (p) {
+      p.reactCounts = p.reactCounts || {};
+      p.reactCounts[k] = Math.max(0, (p.reactCounts[k] || 0) - 1);
     }
+    refreshPostCards();
+    rref.delete().catch(function (e) { toast(authErrText(e)); });
+    var dec = {};
+    dec['reactCounts.' + k] = FS.increment(-1);
+    pref.update(dec).catch(function () {});
+    return;
+  }
+
+  state.myReacts[postId] = k;
+  if (p) {
+    p.reactCounts = p.reactCounts || {};
+    if (myNow) p.reactCounts[myNow] = Math.max(0, (p.reactCounts[myNow] || 0) - 1);
+    p.reactCounts[k] = (p.reactCounts[k] || 0) + 1;
+  }
+  refreshPostCards();
+
+  if (myNow) {
+    rref.update({ type: k }).catch(function (e) { toast(authErrText(e)); });
+  } else {
+    rref.set({
+      postId: postId,
+      uid: state.uid,
+      type: k,
+      createdAt: FS.serverTimestamp()
+    }).catch(function (e) { toast(authErrText(e)); });
+  }
+
+  var upd = {};
+  upd['reactCounts.' + k] = FS.increment(1);
+  if (myNow) upd['reactCounts.' + myNow] = FS.increment(-1);
+  pref.update(upd).catch(function () {});
+
+  if (p && p.uid && p.uid !== state.uid && !myNow) {
+    addActivity(p.uid, 'react', { postId: postId, postTitle: p.title || '', text: reactOf(k).label });
+  }
+}
+
+/* ---------------- احتفظ بالأثر ---------------- */
+function toggleSave(postId) {
+  if (!state.uid || !db) return;
+  state.mySaves = state.mySaves || {};
+  var sid = state.uid + '_' + postId;
+  if (state.mySaves[postId]) {
+    delete state.mySaves[postId];
+    refreshPostCards();
+    db.collection('saves').doc(sid).delete().catch(function (e) { toast(authErrText(e)); });
+    toast('شلته من محفوظاتك');
+    return;
+  }
+  state.mySaves[postId] = true;
+  refreshPostCards();
+  db.collection('saves').doc(sid).set({
+    postId: postId,
+    uid: state.uid,
+    createdAt: FS.serverTimestamp()
   }).catch(function (e) { toast(authErrText(e)); });
+  toast('احتفظت بالأثر 🔖');
 }
 
 /* ---------------- activity / notifications ---------------- */
@@ -164,6 +334,7 @@ function loadNotifs() {
       box.innerHTML = arr.map(function (n) {
         var line = '';
         if (n.type === 'like') line = '<b>' + esc(n.fromName) + '</b> أعجبه عملك' + (n.postTitle ? ' «' + esc(n.postTitle) + '»' : '');
+        else if (n.type === 'react') line = '<b>' + esc(n.fromName) + '</b> قال على عملك: «' + esc(n.text) + '»' + (n.postTitle ? ' — ' + esc(n.postTitle) : '');
         else if (n.type === 'comment') line = '<b>' + esc(n.fromName) + '</b> علّق: «' + esc(n.text) + '»';
         else if (n.type === 'follow') line = '<b>' + esc(n.fromName) + '</b> بدأ بمتابعتك';
         else if (n.type === 'mod') line = esc(n.text);
@@ -278,6 +449,7 @@ function doPublish() {
       authorUsername: me.username || '',
       authorThumb: me.photoThumb || me.photoURL || '',
       type: state.pubType,
+      tag: state.pubTag || '',
       title: title,
       body: body,
       imageThumb: imgs.thumb || '',
@@ -302,6 +474,9 @@ function doPublish() {
     $('pub-body').value = '';
     $('pub-count').textContent = '٠ / ٥٠٠٠ حرف';
     state.pubFile = null;
+    state.pubTag = '';
+    var tchips = document.querySelectorAll('#pub-tags .chip');
+    for (var i = 0; i < tchips.length; i++) tchips[i].classList.remove('on');
     $('pub-preview').style.display = 'none';
     $('pub-preview').removeAttribute('src');
     toast('نُشر عملك ✓');
@@ -328,3 +503,18 @@ function sharePost(p) {
   }
 }
 
+/* ---------------- أزرار التفاعل والحفظ (تفويض نقرات) ---------------- */
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var rEl = t.closest('.react-btn');
+  if (rEl) {
+    toggleReaction(rEl.getAttribute('data-post'), rEl.getAttribute('data-react'));
+    return;
+  }
+  var sEl = t.closest('.save-btn');
+  if (sEl) {
+    toggleSave(sEl.getAttribute('data-post'));
+    return;
+  }
+});
