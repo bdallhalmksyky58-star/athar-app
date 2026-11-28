@@ -3,6 +3,12 @@
    التوثيق المدفوع: طلب المستخدم + طابور المؤسس + الشارة
    ============================================================ */
 
+(function injectVBadgeCSS() {
+  var st = document.createElement('style');
+  st.textContent = '.badge.fill.vfill{background:#1D9BF0;border-color:#1D9BF0;color:#fff}';
+  document.head.appendChild(st);
+})();
+
 var VERIFY_PLANS = {
   month: { price: 200, days: 30, label: 'شهري' },
   year: { price: 1000, days: 365, label: 'سنوي' }
@@ -41,12 +47,12 @@ function paintVerifiedBadges() {
   var me = vMe || state.me;
   var el = $('my-verified');
   if (el) {
-    var want = verifiedNow(me) ? '<span class="badge fill">✓ موثَّق</span>' : '';
+    var want = verifiedNow(me) ? '<span class="badge fill vfill">✓ موثَّق</span>' : '';
     if (el.innerHTML !== want) el.innerHTML = want;
   }
   var uEl = $('u-verified');
   if (uEl) {
-    var want2 = verifiedNow(state.openUserData) ? '<span class="badge fill">✓ موثَّق</span>' : '';
+    var want2 = verifiedNow(state.openUserData) ? '<span class="badge fill vfill">✓ موثَّق</span>' : '';
     if (uEl.innerHTML !== want2) uEl.innerHTML = want2;
   }
 }
