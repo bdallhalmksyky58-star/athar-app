@@ -1,8 +1,16 @@
-const CACHE = 'athar-v1';
-const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
+/* أثر — Service Worker
+   نسخة الكاش: غيّر الرقم (v4, v5…) كل مرة ترفع تحديث كبير. */
+const CACHE = 'athar-v6';
+const SHELL = ['./', './index.html', './manifest.json', './icon.svg',
+  './app-1.js', './app-2.js', './app-3.js', './app-4.js', './app-5.js', './firebase-config.js'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => c.addAll(SHELL))
+      .catch(() => {})
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -14,12 +22,25 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET') return;
+
+  let url;
+  try { url = new URL(req.url); } catch (err) { return; }
+
+  // أي طلب خارج الموقع (Firebase، الخطوط) يروح للنت مباشرة
+  if (url.origin !== location.origin) return;
+
+  // الشبكة أولًا: عشان التحديثات توصلك فورًا، والكاش للعمل أوفلاين
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-      return res;
-    }).catch(() => caches.match('./index.html')))
+    fetch(req)
+      .then(res => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
   );
 });
