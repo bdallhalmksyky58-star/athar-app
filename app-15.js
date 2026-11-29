@@ -116,7 +116,7 @@ function p6Detail(id) {
     h += '<div class="card center">طلبك وصل وبيتراجع. هتقدر تفتح الكتاب أول ما يتأكد التحويل.</div>';
   } else {
     h += '<div class="divider">الدفع</div>' +
-      '<p class="muted" style="font-size:13.5px;line-height:2">حوّل ' + ar(e.price) + ' جنيه على فودافون كاش للرقم ' +
+      '<p class="muted" style="font-size:13.5px;line-height:2">حوّل ' + ar(e.price) + ' جنيه على اتصالات كاش للرقم ' +
       '<b dir="ltr" class="gold">' + PAY_NUMBER + '</b> ثم اكتب رقم الموبايل اللي حوّلت منه، وصاحب التطبيق هيفتحلك الكتاب بعد التأكد.' +
       (st === 'rejected' ? ' (الطلب اللي فات اتعذّر تأكيده، ممكن تبعت تاني.)' : '') + '</p>' +
       '<input class="field" id="p6-ref" dir="ltr" style="text-align:left" inputmode="tel" placeholder="رقم الموبايل اللي حوّلت منه">' +
