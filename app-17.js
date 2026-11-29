@@ -391,7 +391,7 @@ function botButton() {
     btn.id = 'p9-fab';
     btn.setAttribute('aria-label', 'مساعد أثر');
     btn.textContent = '?';
-    btn.style.cssText = 'position:fixed;left:14px;bottom:96px;width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);' +
+    btn.style.cssText = 'position:fixed;left:14px;bottom:170px;width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);' +
       'background:var(--card);color:var(--gold);font:800 22px Cairo,sans-serif;z-index:60;display:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)';
     btn.onclick = botOpen;
     document.body.appendChild(btn);
