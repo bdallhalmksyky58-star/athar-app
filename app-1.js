@@ -230,7 +230,7 @@ function doSignup() {
   var pass = $('su-pass').value;
 
   if (name.length < 2) return authError('اكتب اسمك (حرفين على الأقل).');
-  if (uname.length < 3) return authError('المعرف لازم ٣ حروف إنجليزي على الأقل، بدون مسافات.');
+  if (uname.length < 3) return authError('اليوزر نيم لازم ٣ حروف إنجليزي على الأقل، بدون مسافات.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return authError('الإيميل مش مكتوب صح.');
   if (pass.length < 6) return authError('كلمة المرور لازم ٦ حروف على الأقل.');
 
@@ -269,7 +269,7 @@ function doSignup() {
     go('home');
   }).catch(function (e) {
     state.signingUp = false;
-    if (e && e.message === 'USERNAME_TAKEN') authError('المعرف ده محجوز، جرّب معرف تاني.');
+    if (e && e.message === 'USERNAME_TAKEN') authError('اليوزر نيم ده محجوز، جرّب يوزر نيم تاني.');
     else authError(authErrText(e));
   }).then(function () {
     btn.disabled = false;
