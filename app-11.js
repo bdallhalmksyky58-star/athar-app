@@ -1,6 +1,6 @@
 /*============================================================
    أثر | ATHAR — المرحلة ٣ / أ (جزء 11)
-   تعديل المعرف والإيميل · لينكات التواصل في الملف ·
+   تعديل اليوزر نيم والإيميل · لينكات التواصل في الملف ·
    قص وتدوير صورة البروفايل
    ============================================================ */
 
@@ -39,7 +39,7 @@ var P3_LINKS = [
   var box = document.createElement('div');
   box.id = 'p3-fields';
   box.innerHTML =
-    '<label class="flabel">المعرف (اليوزرنيم)</label>' +
+    '<label class="flabel">اليوزر نيم</label>' +
     '<input class="field" id="edit-user" dir="ltr" placeholder="username" style="text-align:left">' +
     '<label class="flabel">الإيميل</label>' +
     '<input class="field" id="edit-email" dir="ltr" type="email" placeholder="you@mail.com" style="text-align:left">' +
@@ -236,7 +236,7 @@ function p3Save() {
   var email = $('edit-email') ? $('edit-email').value.trim() : '';
   if (name.length < 2) { toast('اكتب اسمك (حرفين على الأقل)'); return; }
   if (bio.length > 200) { toast('النبذة طويلة، ٢٠٠ حرف كحد أقصى'); return; }
-  if (uname.length < 3) { toast('المعرف لازم ٣ حروف إنجليزي على الأقل'); return; }
+  if (uname.length < 3) { toast('اليوزر نيم لازم ٣ حروف إنجليزي على الأقل'); return; }
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('الإيميل مش مكتوب صح'); return; }
 
   var btn = $('edit-save');
@@ -281,7 +281,7 @@ function p3Save() {
     toast('تم الحفظ ✓');
     go('profile');
   }).catch(function (e) {
-    if (e && e.message === 'TAKEN') toast('المعرف ده محجوز، جرّب معرف تاني');
+    if (e && e.message === 'TAKEN') toast('اليوزر نيم ده محجوز، جرّب يوزر نيم تاني');
     else toast(authErrText(e));
   }).then(function () {
     btn.disabled = false;
