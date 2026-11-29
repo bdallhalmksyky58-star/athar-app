@@ -381,3 +381,15 @@ function maybeAutoFollow() {
     window.open(CHANNEL_URL, '_blank');
   };
 })();
+
+/* ============================================================
+   تحميل إضافات المرحلة ٢ (app-10.js)
+   ============================================================ */
+(function loadPhase2() {
+  if (document.getElementById('p2-script')) return;
+  var s = document.createElement('script');
+  s.id = 'p2-script';
+  s.src = 'app-10.js';
+  s.async = false;
+  document.body.appendChild(s);
+})();
