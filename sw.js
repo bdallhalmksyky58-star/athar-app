@@ -1,6 +1,6 @@
 /* أثر — Service Worker
    نسخة الكاش: غيّر الرقم (v4, v5…) كل مرة ترفع تحديث كبير. */
-const CACHE = 'athar-v8';
+const CACHE = 'athar-v9';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg',
   './app-1.js', './app-2.js', './app-3.js', './app-4.js', './app-5.js', './app-6.js', './app-7.js', './app-8.js', './app-9.js', './firebase-config.js'];
 
@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
 
   // الشبكة أولًا: عشان التحديثات توصلك فورًا، والكاش للعمل أوفلاين
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then(res => {
         if (res && res.status === 200) {
           const copy = res.clone();
