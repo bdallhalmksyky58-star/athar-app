@@ -630,3 +630,21 @@ if (document.readyState === 'loading') {
 } else {
   setTimeout(p2Wire, 0);
 }
+
+/* ============================================================
+   تحميل ملفات المراحل الجاية (١١، ١٢، ١٣، ١٤، ١٥)
+   ============================================================ */
+(function loadLater() {
+  var files = ['app-11.js', 'app-12.js', 'app-13.js', 'app-14.js', 'app-15.js'];
+  var i = 0;
+  function next() {
+    if (i >= files.length) return;
+    var s = document.createElement('script');
+    s.src = files[i++];
+    s.async = false;
+    s.onload = next;
+    s.onerror = next;
+    document.body.appendChild(s);
+  }
+  next();
+})();
