@@ -296,3 +296,106 @@ if (document.readyState === 'loading') {
 } else {
   setTimeout(p8Wire, 0);
 }
+
+/* ---------------- مساعد أثر (ردود جاهزة، من غير ذكاء اصطناعي) ---------------- */
+var BOT_QA = [
+  { t: 'إزاي أنشر؟', k: ['انشر', 'نشر', 'بوست', 'اكتب', 'منشور', 'اضيف'],
+    a: 'اضغط زر + الدهبي في النص تحت، اكتب نصك واختار النوع وانشر. لو حسابك عادي، بوستك بيتراجع من الإدارة الأول وبعدين يظهر. المشرفين والمؤسس بينشروا على طول.' },
+  { t: 'إزاي أعدل بروفايلي؟', k: ['بروفايل', 'ملفي', 'صوره', 'اسمي', 'نبذه', 'تعديل', 'يوزر', 'اسم'],
+    a: 'افتح «ملفي» من تحت، واضغط «تعديل الملف». تقدر تغير الاسم والصورة والنبذة.' },
+  { t: 'إزاي أتابع حد؟', k: ['تابع', 'متابعه', 'فولو', 'اتابع', 'متابعين'],
+    a: 'افتح بروفايل الشخص (اضغط على اسمه) واضغط «تابع». بوستاته هتظهر في الرئيسية.' },
+  { t: 'إزاي أبعت رسالة؟', k: ['رساله', 'رسايل', 'مراسله', 'شات', 'كلم', 'ابعت'],
+    a: 'افتح ملف الشخص واضغط «مراسلة». كل محادثاتك بتلاقيها في أيقونة الرسايل فوق.' },
+  { t: 'الكتب الإلكترونية', k: ['كتاب', 'كتب', 'ايبوك', 'الكترونيه', 'pdf', 'اقرا'],
+    a: 'من الرئيسية اضغط «الكتب الإلكترونية»، أو من قايمة ⋯ . فيه كتب مجانية ومدفوعة. الكاتب بيقدم كتابه، وصاحب التطبيق بيراجعه وينشره.' },
+  { t: 'إزاي أشتري كتاب مدفوع؟', k: ['اشتري', 'شراء', 'ادفع', 'دفع', 'سعر', 'فلوس', 'تحويل', 'اتصالات', 'مدفوع', 'كاش'],
+    a: 'افتح الكتاب واضغط شراء، وحوّل المبلغ على رقم اتصالات كاش اللي هيظهرلك واكتب رقم موبايلك اللي حوّلت منه. صاحب التطبيق بيتأكد وبيفتحلك الكتاب يدويًا، فممكن ياخد شوية وقت.' },
+  { t: 'المسابقة وكاتب الأسبوع', k: ['مسابقه', 'جايزه', 'جوايز', 'كاتب الاسبوع', 'مسابقات', 'اشترك'],
+    a: 'في الرئيسية بيظهر كارت «مسابقة الأسبوع» و«كاتب الأسبوع». افتح المسابقة وشوف الموضوع وشارك بنصك.' },
+  { t: 'السلاسل والدواوين', k: ['سلسله', 'ديوان', 'مجموعه', 'اجمع', 'سلاسل', 'دواوين'],
+    a: 'من بروفايلك تقدر تجمع أعمالك في سلسلة أو ديوان باسم تختاره وتظهر لزوارك. تقدر تحذفها وتعمل غيرها.' },
+  { t: 'التوثيق ✓', k: ['توثيق', 'علامه زرقا', 'موثق', 'زرقا', 'بادج'],
+    a: 'من قايمة ⋯ في بروفايلك اضغط «طلب التوثيق ✓». المؤسس بيراجع الطلب وبيقرر.' },
+  { t: 'إزاي أسجل بجوجل؟', k: ['جوجل', 'google', 'تسجيل', 'سجل', 'حساب', 'دخول', 'ايميل'],
+    a: 'في شاشة الدخول اضغط «الدخول بجوجل». لو نسيت كلمة السر اضغط «نسيت كلمة المرور؟». حسابات جوجل بتتبدل بضغطة، وحسابات الإيميل محتاجة كلمة السر كل مرة.' },
+  { t: 'إزاي أبلّغ عن حد؟', k: ['بلاغ', 'ابلغ', 'ابلاغ', 'مسيء', 'شكوي', 'مشكله', 'سب'],
+    a: 'افتح بروفايل الشخص أو البوست واضغط «إبلاغ» واختار السبب. البلاغ بيوصل للإدارة بس.' },
+  { t: 'إزاي أنزل التطبيق؟', k: ['نزل', 'تحميل', 'تنزيل', 'تطبيق', 'ايقونه', 'شاشه رئيسيه', 'install'],
+    a: 'افتح الرابط في متصفح الموبايل، ومن قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية». هيظهر زي أي برنامج. لو الشكل ما اتحدثش، اقفله وافتحه تاني.' },
+  { t: 'التواصل مع المؤسس', k: ['مؤسس', 'مطور', 'صاحب', 'دعم', 'مساعده', 'تواصل', 'اقتراح'],
+    a: 'ابعت رسالة لصاحب التطبيق (المكسيكي الجاحد) من ملفه واضغط «مراسلة». أي اقتراح أو مشكلة اكتبها هناك.' }
+];
+
+function botNorm(s) {
+  return String(s || '').toLowerCase().replace(/[\u064B-\u065F\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+}
+
+function botAnswer(q) {
+  var n = botNorm(q), best = null, score = 0;
+  BOT_QA.forEach(function (it) {
+    var sc = 0;
+    it.k.forEach(function (w) { if (n.indexOf(botNorm(w)) >= 0) sc += botNorm(w).length; });
+    if (sc > score) { score = sc; best = it; }
+  });
+  return best ? best.a : 'مش متأكد فهمت سؤالك. اختار من الأسئلة اللي تحت، أو ابعت رسالة لصاحب التطبيق من ملفه.';
+}
+
+function botAdd(who, text) {
+  var b = $('p9-bot-b');
+  if (!b) return;
+  var d = document.createElement('div');
+  d.style.cssText = 'max-width:86%;margin:8px 0;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.8;' +
+    (who === 'me' ? 'background:var(--gold);color:#15110a;margin-inline-start:auto;border-bottom-left-radius:4px'
+      : 'background:var(--card);border:1px solid var(--line);color:var(--ivory);border-bottom-right-radius:4px');
+  d.textContent = text;
+  var log = $('p9-log');
+  log.appendChild(d);
+  b.scrollTop = b.scrollHeight;
+}
+
+function botAsk(q) {
+  if (!q) return;
+  botAdd('me', q);
+  setTimeout(function () { botAdd('bot', botAnswer(q)); }, 350);
+}
+
+function botOpen() {
+  var o = p8Box('p9-bot', 'مساعد أثر');
+  var b = $('p9-bot-b');
+  if (!$('p9-log')) {
+    var chips = BOT_QA.map(function (it, i) {
+      return '<button class="chip" data-p9q="' + i + '" style="margin:3px">' + it.t + '</button>';
+    }).join('');
+    b.innerHTML = '<div id="p9-log"></div>' +
+      '<div style="margin-top:12px;display:flex;flex-wrap:wrap">' + chips + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px;position:sticky;bottom:-40px;background:var(--bg);padding:10px 0 34px"><input class="field" id="p9-in" maxlength="120" placeholder="اكتب سؤالك…" style="margin:0;flex:1">' +
+      '<button class="btn btn-gold btn-sm" id="p9-go">إرسال</button></div>';
+    botAdd('bot', 'أهلاً! أنا مساعد أثر. اسألني عن النشر، الكتب، المسابقات، أو أي حاجة في التطبيق. اختار سؤال من تحت أو اكتب سؤالك.');
+    b.addEventListener('click', function (e) {
+      var c = e.target.closest ? e.target.closest('[data-p9q]') : null;
+      if (c) { var it = BOT_QA[Number(c.getAttribute('data-p9q'))]; botAdd('me', it.t); setTimeout(function () { botAdd('bot', it.a); }, 350); }
+    });
+    $('p9-go').onclick = function () { var i = $('p9-in'); var v = i.value.trim(); i.value = ''; botAsk(v); };
+    $('p9-in').onkeydown = function (e) { if (e.key === 'Enter') $('p9-go').onclick(); };
+  }
+  o.style.display = 'flex';
+}
+
+function botButton() {
+  var nav = document.querySelector('.bottomnav');
+  var btn = $('p9-fab');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'p9-fab';
+    btn.setAttribute('aria-label', 'مساعد أثر');
+    btn.textContent = '?';
+    btn.style.cssText = 'position:fixed;left:14px;bottom:96px;width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);' +
+      'background:var(--card);color:var(--gold);font:800 22px Cairo,sans-serif;z-index:60;display:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)';
+    btn.onclick = botOpen;
+    document.body.appendChild(btn);
+  }
+  btn.style.display = (nav && nav.offsetHeight > 0) ? 'block' : 'none';
+}
+setInterval(botButton, 1000);
