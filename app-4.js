@@ -106,7 +106,7 @@ function loadModerators() {
     var arr = [];
     snap.forEach(function (d) { var o = d.data(); o.uid = d.id; arr.push(o); });
     if (!arr.length) {
-      box.innerHTML = '<div class="empty">مفيش مشرفين معيَّنين لسه.<br>ابحث بالمعرف وحدد مشرف.</div>';
+      box.innerHTML = '<div class="empty">مفيش مشرفين معيَّنين لسه.<br>ابحث باليوزر نيم وحدد مشرف.</div>';
       return;
     }
     box.innerHTML = arr.map(function (u) { return modUserRow(u); }).join('');
@@ -137,7 +137,7 @@ function modFind() {
   if (!q) return;
   box.innerHTML = '<div class="spinner"></div>';
   db.collection('usernames').doc(q).get().then(function (snap) {
-    if (!snap.exists) { box.innerHTML = '<div class="empty">مفيش مستخدم بالمعرف «' + esc(q) + '».</div>'; return; }
+    if (!snap.exists) { box.innerHTML = '<div class="empty">مفيش مستخدم باليوزر نيم «' + esc(q) + '».</div>'; return; }
     return db.collection('users').doc(snap.data().uid).get();
   }).then(function (u) {
     if (!u || !u.exists) return;
