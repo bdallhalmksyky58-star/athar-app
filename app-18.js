@@ -8,7 +8,8 @@ var P18_BGS = [
   'linear-gradient(135deg,#2a0f1a,#8a2a4c)',
   'linear-gradient(135deg,#0D0D0D,#22222c)'
 ];
-var P18_ALL = [], P18_SUB = null, P18_GROUPS = [], P18_TIMER = null;
+var P18_ALL = [], P18_SUB = null, P18_GROUPS = [], P18_VG = [], P18_TIMER = null;
+function p18Live(s) { return Date.now() - p18Ms(s.createdAt) < 86400000; }
 var P18_V = { g: 0, i: 0 }, P18_IMG = '', P18_BG = 0;
 
 (function p18Css() {
@@ -84,7 +85,7 @@ function p18User(uid, name) {
 /* ---------------- الشريط ---------------- */
 function p18Group() {
   var map = {}, order = [];
-  P18_ALL.slice().sort(function (a, b) { return p18Ms(a.createdAt) - p18Ms(b.createdAt); }).forEach(function (s) {
+  P18_ALL.filter(p18Live).sort(function (a, b) { return p18Ms(a.createdAt) - p18Ms(b.createdAt); }).forEach(function (s) {
     if (!map[s.uid]) { map[s.uid] = { uid: s.uid, name: s.name, items: [] }; order.push(map[s.uid]); }
     map[s.uid].items.push(s);
   });
@@ -221,10 +222,10 @@ function p18Close() {
 
 function p18Show() {
   clearTimeout(P18_TIMER);
-  var g = P18_GROUPS[P18_V.g];
+  var g = P18_VG[P18_V.g];
   if (!g || !g.items.length) { p18Close(); return; }
   if (P18_V.i >= g.items.length) {
-    if (P18_V.g + 1 < P18_GROUPS.length) { P18_V.g++; P18_V.i = 0; return p18Show(); }
+    if (P18_V.g + 1 < P18_VG.length) { P18_V.g++; P18_V.i = 0; return p18Show(); }
     return p18Close();
   }
   if (P18_V.i < 0) {
@@ -232,6 +233,7 @@ function p18Show() {
     P18_V.i = 0;
   }
   var s = g.items[P18_V.i];
+  if (!p18Live(s)) { P18_V.i++; return p18Show(); }
   var own = g.uid === state.uid;
   var o = $('p18-view');
   if (!o) {
@@ -269,10 +271,9 @@ function p18Show() {
     db.collection('stories').doc(s.id).delete().then(function () {
       toast('اتحذفت');
       P18_ALL = P18_ALL.filter(function (x) { return x.id !== s.id; });
+      g.items.splice(P18_V.i, 1);
       p18Group(); p18Paint();
-      P18_V.i = 0;
-      if (P18_GROUPS[P18_V.g] && P18_GROUPS[P18_V.g].uid === state.uid && P18_GROUPS[P18_V.g].items.length) p18Show();
-      else p18Close();
+      p18Show();
     }).catch(function (e) { toast(authErrText(e)); p18Show(); });
   };
   if (!own && (s.views || []).indexOf(state.uid) < 0) {
@@ -352,8 +353,9 @@ document.addEventListener('click', function (e) {
   var c = t.closest('[data-p18g]');
   if (c) {
     e.preventDefault(); e.stopPropagation();
+    P18_VG = P18_GROUPS.map(function (x) { return { uid: x.uid, name: x.name, items: x.items.slice() }; });
     P18_V.g = +c.getAttribute('data-p18g');
-    var g = P18_GROUPS[P18_V.g];
+    var g = P18_VG[P18_V.g];
     P18_V.i = 0;
     if (g) for (var k = 0; k < g.items.length; k++) {
       if ((g.items[k].views || []).indexOf(state.uid) < 0) { P18_V.i = k; break; }
@@ -374,6 +376,10 @@ document.addEventListener('click', function (e) {
     if (state.uid && $('s-home')) { p18Listen(); p18Paint(); }
     if (++n < 60) setTimeout(tick, n < 20 ? 500 : 2000);
   })();
+  setInterval(function () { if (state.uid && $('p18-strip')) p18Paint(); }, 60000);
+  function resub() { if (P18_SUB) { try { P18_SUB(); } catch (e) {} P18_SUB = null; } p18Listen(); }
+  setInterval(resub, 1800000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && state.uid) resub(); });
   if (typeof go === 'function') {
     var og = go;
     go = function (a, b) { og(a, b); if (a === 'home') setTimeout(function () { p18Listen(); p18Paint(); }, 300); };
