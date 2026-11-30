@@ -47,8 +47,13 @@ var P4_VIEWED = {};
 })();
 
 /* ---------------- تحميل الكتّاب والمتابعات ---------------- */
+var P4_WAIT = null;
 function p4EnsureData(done) {
   if (P4_USERS.length) { if (done) done(); return; }
+  if (P4_WAIT) { P4_WAIT.push(done); return; }
+  P4_WAIT = [done];
+  var all = function () { var w = P4_WAIT || []; P4_WAIT = null; w.forEach(function (f) { if (f) f(); }); };
+  done = all;
   Promise.all([
     db.collection('users').limit(50).get().catch(function () { return null; }),
     db.collection('follows').limit(500).get().catch(function () { return null; }),
@@ -89,8 +94,14 @@ function p4PaintWriters() {
   if (!box) return;
   var list = P4_USERS.filter(function (u) { return u.uid !== state.uid; })
     .map(function (u) { return { u: u, n: P4_FOLLOWS[u.uid] || 0 }; })
-    .sort(function (a, b) { return b.n - a.n; })
-    .slice(0, 14);
+    .sort(function (a, b) { return b.n - a.n; });
+  var seenW = {};
+  list = list.filter(function (x) {
+    var k = String(x.u.name || '').replace(/\s+/g, ' ').trim().toLowerCase() || x.u.uid;
+    if (seenW[k] || seenW[x.u.uid]) return false;
+    seenW[k] = 1; seenW[x.u.uid] = 1;
+    return true;
+  }).slice(0, 14);
   if (!list.length) { box.style.display = 'none'; return; }
   box.style.display = 'block';
   $('p4-strip').innerHTML = list.map(function (x) {
