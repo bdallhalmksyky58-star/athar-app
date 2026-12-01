@@ -1,6 +1,7 @@
 /* ============================================================
    أثر · خريطة الأثر (حرارة الأبيات) · إلقاء صوتي للكاتب
    ============================================================ */
+var P21MAX = 180, P21CH = 300000, P21BYTES = 640000;
 var P21 = { on: false, pid: '', counts: {}, mine: {}, audioFor: '', rec: null, stream: null, chunks: [], t0: 0, timer: null, blob: null, mime: '' };
 
 function p21Verses(p) {
@@ -98,7 +99,7 @@ function p21OpenRec() {
   var o = p18Box('p21-rec', 'إلقاء صوتي', function () { p21Stop(); o.style.display = 'none'; });
   o.style.display = 'flex';
   P21.blob = null;
-  $('p21-rec-b').innerHTML = '<div class="muted" style="line-height:1.9;margin-bottom:14px">سجّل إلقاءك للعمل ده (حتى ٤٥ ثانية). هيظهر لكل اللي يفتح العمل.</div>' +
+  $('p21-rec-b').innerHTML = '<div class="muted" style="line-height:1.9;margin-bottom:14px">سجّل إلقاءك للعمل ده (حتى ٣ دقايق). هيظهر لكل اللي يفتح العمل.</div>' +
     '<div id="p21-time" style="font:700 34px Cairo,sans-serif;color:var(--gold);text-align:center;margin:18px 0">٠:٠٠</div>' +
     '<button class="btn btn-gold" id="p21-go" style="width:100%">🎙 ابدأ التسجيل</button>' +
     '<audio id="p21-prev" controls style="display:none;width:100%;margin-top:14px"></audio>' +
@@ -106,12 +107,12 @@ function p21OpenRec() {
   $('p21-go').onclick = function () {
     if (P21.rec && P21.rec.state === 'recording') { p21Stop(); return; }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
-      P21.stream = st; P21.chunks = []; P21.mime = p21Mime();
-      var opt = { audioBitsPerSecond: 24000 };
+      P21.stream = st; P21.chunks = []; P21.sz = 0; P21.mime = p21Mime();
+      var opt = { audioBitsPerSecond: 20000 };
       if (P21.mime) opt.mimeType = P21.mime;
       var r = new MediaRecorder(st, opt);
       P21.rec = r;
-      r.ondataavailable = function (e) { if (e.data && e.data.size) P21.chunks.push(e.data); };
+      r.ondataavailable = function (e) { if (e.data && e.data.size) { P21.chunks.push(e.data); P21.sz = (P21.sz || 0) + e.data.size; } };
       r.onstop = function () {
         P21.blob = new Blob(P21.chunks, { type: P21.mime || 'audio/webm' });
         var a = $('p21-prev');
@@ -119,14 +120,14 @@ function p21OpenRec() {
         if ($('p21-save')) $('p21-save').style.display = 'block';
         if ($('p21-go')) $('p21-go').textContent = '🎙 سجّل من جديد';
       };
-      r.start();
+      r.start(1000);
       P21.t0 = Date.now();
       $('p21-go').textContent = '⏹ إيقاف';
       $('p21-prev').style.display = 'none'; $('p21-save').style.display = 'none';
       P21.timer = setInterval(function () {
         var s = Math.floor((Date.now() - P21.t0) / 1000);
         if ($('p21-time')) $('p21-time').textContent = ar(Math.floor(s / 60)) + ':' + ar(String(s % 60).length < 2 ? '0' + (s % 60) : s % 60);
-        if (s >= 45) p21Stop();
+        if (s >= P21MAX || P21.sz > P21BYTES) p21Stop();
       }, 250);
     }).catch(function () { toast('اسمح للتطبيق باستخدام المايك'); });
   };
@@ -136,9 +137,9 @@ function p21OpenRec() {
     var fr = new FileReader();
     fr.onload = function () {
       var url = String(fr.result || '');
-      if (url.length > 300000) { btn.disabled = false; toast('التسجيل طويل، اقصره'); return; }
-      var dur = Math.min(45, Math.round((Date.now() - P21.t0) / 1000));
-      p21Media(p.id).doc('audio').set({ uid: state.uid, kind: 'a', data: url, dur: dur }).then(function () {
+      if (url.length > P21CH * 3) { btn.disabled = false; toast('التسجيل طويل، اقصره'); return; }
+      var dur = Math.min(P21MAX, Math.round((Date.now() - P21.t0) / 1000));
+      p21SaveAudio(p21Media(p.id), state.uid, url, dur).then(function () {
         toast('اتحفظ الإلقاء ✓');
         o.style.display = 'none';
         P21.audioFor = '';
@@ -149,16 +150,51 @@ function p21OpenRec() {
   };
 }
 
+/* حفظ وتحميل الإلقاء: أجزاء ثابتة بإصدار، والمؤشر الرئيسي بيتبدل آخر حاجة */
+function p21Cid(v, j) { return v ? 'audio_' + v + '_' + j : 'audio_' + j; }
+function p21SaveAudio(col, uid, url, dur) {
+  var parts = [], ver = Date.now();
+  for (var k = 0; k < url.length; k += P21CH) parts.push(url.slice(k, k + P21CH));
+  if (parts.length > 3) return Promise.reject(new Error('long'));
+  return col.doc('audio').get().then(function (d) { return d.exists ? (d.data() || {}) : null; }, function () { return null; }).then(function (old) {
+    var jobs = [];
+    for (var j = 1; j < parts.length; j++) jobs.push(col.doc(p21Cid(ver, j)).set({ uid: uid, kind: 'a', data: parts[j], v: ver }));
+    return Promise.all(jobs).then(function () {
+      return col.doc('audio').set({ uid: uid, kind: 'a', data: parts[0], dur: dur, n: parts.length, v: ver });
+    }).then(function () {
+      if (old && old.uid === uid) {
+        for (var z = 1; z < (Number(old.n) || 1) && z < 3; z++) col.doc(p21Cid(old.v, z)).delete().catch(function () {});
+      }
+    });
+  });
+}
+function p21LoadAudio(col, authorUid) {
+  return col.doc('audio').get().then(function (d) {
+    if (!d.exists) return '';
+    var o = d.data() || {};
+    if (o.uid !== authorUid) return '';
+    var n = Math.max(1, Math.min(3, Number(o.n) || 1)), ps = [];
+    for (var j = 1; j < n; j++) ps.push(col.doc(p21Cid(o.v, j)).get());
+    return Promise.all(ps).then(function (rs) {
+      var url = String(o.data || '');
+      for (var i = 0; i < rs.length; i++) {
+        var q = rs[i].exists ? rs[i].data() : null;
+        if (!q || q.uid !== authorUid || q.v !== o.v) return '';
+        url += String(q.data || '');
+      }
+      return url.indexOf('data:audio') === 0 ? url : '';
+    });
+  });
+}
+
 function p21ShowAudio(p) {
   var pd = $('post-detail');
   if (!pd || !p || P21.audioFor === p.id) return;
   P21.audioFor = p.id;
-  p21Media(p.id).doc('audio').get().then(function (d) {
+  p21LoadAudio(p21Media(p.id), p.uid).then(function (url) {
     var box = $('p21-audio');
-    if (!box || !d.exists) return;
-    var o = d.data() || {};
-    if (o.uid !== p.uid || String(o.data || '').indexOf('data:audio') !== 0) return;
-    box.innerHTML = '<div class="muted small" style="margin-bottom:4px">🎧 إلقاء الكاتب</div><audio controls preload="none" style="width:100%" src="' + esc(o.data) + '"></audio>';
+    if (!url || !box) return;
+    box.innerHTML = '<div class="muted small" style="margin-bottom:4px">🎧 إلقاء الكاتب</div><audio controls preload="none" style="width:100%" src="' + esc(url) + '"></audio>';
     box.style.display = 'block';
   }).catch(function () {});
 }
