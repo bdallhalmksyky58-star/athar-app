@@ -10,8 +10,8 @@
 })();
 
 var VERIFY_PLANS = {
-  month: { price: 200, days: 30, label: 'شهري' },
-  year: { price: 1000, days: 365, label: 'سنوي' }
+  month: { price: 100, days: 30, label: 'شهري' },
+  year: { price: 500, days: 365, label: 'سنوي' }
 };
 var PAY_NUMBER = '01124573377';
 var vState = { plan: 'month', file: null, latest: null };
