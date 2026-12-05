@@ -316,7 +316,7 @@ function p6Wire() {
 })();
 
 (function loadMore() {
-  var files = ['app-16.js', 'app-17.js', 'app-18.js', 'app-19.js', 'app-20.js','app-21.js','app-23.js'];
+  var files = ['app-16.js', 'app-17.js', 'app-18.js', 'app-19.js', 'app-20.js','app-21.js','app-23.js','app-24.js'];
   var i = 0;
   function next() {
     if (i >= files.length) return;
