@@ -1,0 +1,111 @@
+name: Build Athar APK
+
+# يبني ملف APK من الموقع ويحطه في صفحة Releases
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Code
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Android SDK
+        run: |
+          SDK="$HOME/android-sdk"
+          mkdir -p "$SDK"
+          cd "$SDK"
+          curl -sSLo cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdline-tools.zip
+          mkdir -p "$SDK/bin"
+          ln -sf "$SDK/cmdline-tools/bin/sdkmanager" "$SDK/bin/sdkmanager"
+          yes | "$SDK/cmdline-tools/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null
+          "$SDK/cmdline-tools/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.bubblewrap"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$SDK" > "$HOME/.bubblewrap/config.json"
+
+      - name: App settings
+        run: |
+          cat > twa-manifest.json <<'JSON'
+          {
+            "packageId": "io.github.bdallhalmksyky58star.athar",
+            "host": "bdallhalmksyky58-star.github.io",
+            "name": "أثر | ATHAR",
+            "launcherName": "أثر",
+            "display": "standalone",
+            "themeColor": "#0D0D0D",
+            "themeColorDark": "#000000",
+            "navigationColor": "#0D0D0D",
+            "navigationColorDark": "#000000",
+            "navigationDividerColor": "#0D0D0D",
+            "navigationDividerColorDark": "#000000",
+            "backgroundColor": "#0D0D0D",
+            "enableNotifications": false,
+            "startUrl": "/athar-app/",
+            "iconUrl": "https://bdallhalmksyky58-star.github.io/athar-app/IMG-20261129-WA0089.jpg",
+            "maskableIconUrl": "https://bdallhalmksyky58-star.github.io/athar-app/IMG-20261129-WA0089.jpg",
+            "splashScreenFadeOutDuration": 300,
+            "signingKey": { "path": "./android.keystore", "alias": "android" },
+            "appVersionName": "1.0.0",
+            "appVersionCode": 1,
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "https://bdallhalmksyky58-star.github.io/athar-app/manifest.json",
+            "fallbackType": "customtabs",
+            "features": {},
+            "alphaDependencies": { "enabled": false },
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "isMetaQuest": false,
+            "fullScopeUrl": "https://bdallhalmksyky58-star.github.io/athar-app/",
+            "minSdkVersion": 24,
+            "orientation": "portrait",
+            "fingerprints": [],
+            "additionalTrustedOrigins": [],
+            "retainedBundles": []
+          }
+          JSON
+
+      - name: Signing key
+        run: echo "MIIKlgIBAzCCCkAGCSqGSIb3DQEHAaCCCjEEggotMIIKKTCCBbAGCSqGSIb3DQEHAaCCBaEEggWdMIIFmTCCBZUGCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFEyJjN5Q28Itj4N5fYaw4fwtnBXyAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQIST26ODUjRpUbQUeZklwGgSCBNCxndh6+QmEvClqNy2Cj1PlY2br41M1eovJeFc96e2gzSt8m43BBxUemBBOhtPNy7QrM9zvFpgopm4I+J+h5/OK2Qb20aH/nObPy+XIwSDXviZU57nwHpbEV9p5QlCvUyXfnye9Eb1bcNw6BQsK1bzO/b1uJVRrhpEgXB/SLjJclPKvMBI8zjrdfVTuyI4llsTrcwrWmkEsJIvDfA+vCdOqO+o7qD+Nxeoed8bShU3+07MvfRq5iB6wWI8b9KqW7x8Jx0IaEghnz1rW4X5z9R0nZb2AgEHpKlJEhHX1b6BSWsxJIKMuBk/o1PtQb734iPi7QlicN4WXgpGdCO3EPH80CA7HzjRx94zASyTI6LiVLVcZKfCJzo+hj41dzdcbkBbQ2ZOcvZ0369hBG5V0W6mVZhOOOQPv/lPzUBtaDIjLYS6Zjib8RUc8Vryx1ezmJXA23irff4MvH/WlN6nIMgFkUtLm1GhTWCXOVOxhh9sHRROE421aM9Shde19XGH/7+TFh5K9gturJAeULhgjm7cdOGDIoO5oh6w8iLWpOItQapSVQ1aQZNn1x5vxD65ixnbN0E4l+jcMq9KJzvmOPhB3CkGuvCqhDctDzlYt89n/FTWB1hpaNnmOy41CPccLCWha4bDJfsWAYnSt4snXzi7bcRm/GZ56V79AuPjewuyCuvCMWGZEaSDiK4i6ftxRQ+H0DZ1GPndbQe0+kMKDBpH1zf2mukC8mqhahfD8Vt4GqO4GHu+3VPPiriN/bxEiUnlI9ZRHT1l5qA+TDPBT3hTCy9CStG/P/Z/JoMiIdd6G6Zsik3qknyhPEmOnx5HCk+DwiKDGe5ENE40XpybWRSGTdN3gf/lzLgbOQjPGHy5jr7TzBxQ0WZ9beaU4Q4RzuqLoyJ29JbOj+NGgZNeKX8uvXMFLYKDIkQ+y79R5LXgjiSqdFZLldJhmSW4ERe2ztFQjj86OroRk2Z/FtyeSxfP7HWCrhluwQjXIaKDiKlLMlAqHr2hPh3X4Uuw652+DAJ7iSMw5g1LgCpUIjM7NS5SsnnK9gqsN0QibIHN+yps54chiMOw2xNSuamFnSK0lT4l1+DX+IDlL/cBNzspCqUMOKkfDzh5dNkCOcj+GBhNhVPvTdkx8dOplK1ceAYq8Ml2qmT+8EwXPguLXX5cu0D4EFO9QprMoqfYDoXN9oDe46UgsyNRnFbodi68p/CVC04W583b+7ZnhBbRUToOXcu9m0Jfv3/L/32q0O1ysOdYahgveshScVKLIpyCMPbqD2u1iiufLdGLWecOFqWixGXRBdaZJakai95MKWbaCGrq7nA2G3/lHEosKLQL3A+fyNI4e9xX9ysrp8hdSLznVahlbeqoZmQon5ljk/D0DOPJ/hvUq1ZBjpmG0gRNsuG+SdH8GaAXJK0gBEYirlUIOIYkxLyF5XfJK5zvUOJQLCkZHhaO0XO5s0ZSuXML9vRRXRpwXGP/hSdm2naHEF7XYttfgCmIpraWG+XsGd+0QMENqcwdxe02sMaVsyRTaLgVu0a2Ks0mTV4HRCgvNx7O4+mRjbEu1uENO5GDvWCGsw3ekXRRT5UEGmH6D8fF/BrCK3FojEHfQCzHXNtsOEb8WagSIQyBFtRyLVnpjTeYfz6QdXDFCMB0GCSqGSIb3DQEJFDEQHg4AYQBuAGQAcgBvAGkAZDAhBgkqhkiG9w0BCRUxFAQSVGltZSAxNzk2NTk1MTAxODk4MIIEcQYJKoZIhvcNAQcGoIIEYjCCBF4CAQAwggRXBgkqhkiG9w0BBwEwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFBH3/Gjis8t3/CQ9sf02YfqiN86GAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQkm7bHpTpBRmpSR9rnbbTfoCCA+A+HXkoEEREOLhFeCsc6FgE+C+Oq49JsxS0b80Ec61ZDMOZ2i7d9WW+K9MCP1ZJix+GAdHjoj4X44o/psBpxjZfQxfglpCONoDeV083/euuQUFe/tEdBHSiBJt7nBvSDdX394dP650p9XsBY4Pi8+kl8DRH+9etvH+j4cqmuPI9oXcUMyvSYMWx3htg3QDM6U/E3vwIhFNd2nmjpvG3B5iccfFzCenBXc5Q4YtZVJniP9RqQEjeZ8lcXf2fMvWyTqb0mpb7O2aNJEbhLQwyWVqGYqHBd6jPznnazPvhYx2F985wofRXJjLcyDdP/gESXObnHLoqBwOjAlrEl+JzhF3pk8yk+K3gXJAL14qFZPz1SDYfBBPbHrwqWjCMYNx3GwNSG/IF8P+35G2Ri7RB6B7tTfIQ8/NcRJIjjmyxWsqbZhoUW/p3oqkk766VQv9V6qQookRIwyZNDZQznseuWAP3Mjse0qYTNtZFz5qkNgnRzR67Ok34+wMbNWPDg0r6MBYbH2vCXBcyi4iNGTgYzDXzrg/NlXKbPKRY4hdeCaLYVT5d2bSLciI5wU1VKgZb2eotUmfNyKMjSKIhFMyvrUwn8QqHTWkolJLELPQzNRJolg8clU2Y/KS9oAJHuz8Muw+es6Jm1V+lffE5zBpeXF4BfLZcibMlU4Lvf9ObKDobrKZ2tQBB2Os8NY2f5YaxFEDmVrFt+AFUPdXfhWCL2DMlffFODb8EUjNR40juhVPpYteFSW4/v8Gw7ErYTXKnaBuuECXLnVy171eaGYZ18GMkijMxQ6KWWHAzeINyxYmJhqxydiY0XuKQi0yc9n2p4SbD0ngQFfvAUHQju0tq3upObCJSN6KWRAiPj4qkMIGkzOl4KSyXsXHG8GenUBt59gLueD7Umy+fdHMWiNmBUOIQNlPnU2FJNN/1relWQ2NjA+82sobfYUrvkhdDaM54s5HVcsvjJvxtavu82V52uxi/FEFKZOJLM0+HGFHukCSQQ3Y0nDRf6DOHgRfPvLyH07CALG/Xw+Mw7mJ7gPZBSIp3ZWS77RFhfyFkvKSiV2zoaqfpzoExMJsWUoEsfYB7glEdJdqk358OCxCQL65nmDK3ZaKgl6BsNEPVyseNttpgGj/01BSdowd5kJZQj43PAD8YyL2qSQ8CWrk7lew3K1YJIoTFNXP7bak6Eji5Y7Ilfw/XfurbFnOLvLI6QbVYe+CMWEDlV2B/s6AQxiTcTs+ChKitr3PiwQxQBTzG2b9eVGgotBRQlyL9tYl7dIjxAnmOqHNsJ7jnkQEKRsztfqUivTbGp0wEdehoex/n0q83tTBNMDEwDQYJYIZIAWUDBAIBBQAEIL7HhN4F0lk/Yd9lrW/5Rais+WMkSIyQ5eiIsUohmD6vBBQnkFprSZcknGRUCZclHtJ3PGdyswICJxA=" | base64 -d > android.keystore
+
+      - name: Build
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: atharapk2026key
+          BUBBLEWRAP_KEY_PASSWORD: atharapk2026key
+        run: |
+          npm i -g @bubblewrap/cli@1.28.1
+          bubblewrap update --skipVersionUpgrade
+          sed -i 's/versionName ""/versionName "1.0.0"/' app/build.gradle
+          bubblewrap build --skipPwaValidation
+          cp app-release-signed.apk athar.apk
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "apk-${{ github.run_number }}" athar.apk --title "أثر - نسخة أندرويد ${{ github.run_number }}" --notes "ثبّت athar.apk على أي موبايل أندرويد." || gh release upload "apk-${{ github.run_number }}" athar.apk --clobber
+
+      - name: Link
+        run: |
+          echo "### نزّل الـAPK من هنا" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/${{ github.repository }}/releases/latest/download/athar.apk" >> "$GITHUB_STEP_SUMMARY"
