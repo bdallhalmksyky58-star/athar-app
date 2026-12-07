@@ -257,6 +257,15 @@ function rejectVerification(reqId) {
   };
 
   var plans = $('verify-plans');
+  // أسعار الخطط بتتكتب من VERIFY_PLANS نفسه، عشان مايحصلش تعارض بين الصفحة والكود
+  if (plans) {
+    var pchips = plans.querySelectorAll('.chip[data-plan]');
+    for (var pi = 0; pi < pchips.length; pi++) {
+      var pl = VERIFY_PLANS[pchips[pi].getAttribute('data-plan')];
+      if (!pl) continue;
+      pchips[pi].innerHTML = esc(pl.label) + '<br><span style="font-size:11px;opacity:.85">' + money(pl.price) + '</span>';
+    }
+  }
   if (plans) plans.addEventListener('click', function (e) {
     var c = e.target.closest('.chip');
     if (!c) return;
