@@ -16,6 +16,7 @@ window.P31 = window.P31 || {
   audio: { a: null, b: null },   // { el, url, dur, loading }
   playing: null,
   timer: null,
+  prog: {},        // نص التحميل الظاهر لكل جهة (بنزّل ١/٦)
   ready: false,
   core: false,     // app-34 اتحمّل
   ui: false        // app-35 اتحمّل
@@ -53,6 +54,17 @@ function p31Left(ms) {
   if (h >= 24) return 'باقي ' + ar(Math.floor(h / 24)) + ' يوم و' + ar(h % 24) + ' ساعة';
   if (h >= 1) return 'باقي ' + ar(h) + ' ساعة و' + ar(m % 60) + ' دقيقة';
   return 'باقي ' + ar(Math.max(1, m)) + ' دقيقة';
+}
+
+function p31Clock(side, txt) {
+  var el = $('ch-t-' + side);
+  if (el) el.textContent = txt;
+}
+function p31ClockReset(side) {
+  var el = $('ch-t-' + side);
+  if (!el) return;
+  var m = P31.ch && P31.ch[side + 'Audio'];
+  el.textContent = p31Dur((m && m.dur) || 0);
 }
 
 function p31TypeName(t) { return t === 'khatera' ? 'خاطرة' : 'قصيدة صوتية'; }
@@ -122,8 +134,19 @@ function p31Paint() {
   if (!box) return;
   var ch = P31.ch;
   if (!ch) { box.innerHTML = ''; return; }
+  var open = {};
+  ['a', 'b'].forEach(function (sd) {
+    var el = $('ch-txt-' + sd);
+    if (el && el.classList.contains('show')) open[sd] = 1;
+  });
   box.innerHTML = p31CardHTML(ch);
   p31Bind();
+  ['a', 'b'].forEach(function (sd) {
+    if (!open[sd]) return;
+    var el = $('ch-txt-' + sd);
+    if (el) el.classList.add('show');
+  });
+  for (var sd2 in P31.prog) if (P31.prog[sd2]) p31Clock(sd2, P31.prog[sd2]);
   p31TickProgress();
 }
 
@@ -144,7 +167,7 @@ function p31SideHTML(ch, side) {
           : '<svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>') +
       '</button>' +
       '<div class="ch-trk"><i id="ch-trk-' + side + '"></i></div>' +
-      '<span class="ch-t" id="ch-t-' + side + '">' + p31Dur(meta.dur) + '</span></div>';
+      '<span class="ch-t" dir="ltr" id="ch-t-' + side + '">' + p31Dur(meta.dur) + '</span></div>';
   } else {
     control = '<div class="ch-pl"><span class="ch-t" style="min-width:0">الصوت لسه بيترفع</span></div>';
   }
@@ -228,7 +251,7 @@ function p31Bind() {
 }
 
 /* ---------------- الصوت ---------------- */
-function p31LoadAudio(side, cb) {
+function p31LoadAudio(side, cb, onStep) {
   var ch = P31.ch;
   var meta = ch && ch[side + 'Audio'];
   if (!meta || !meta.chunks) return cb('مفيش ملف صوت');
@@ -237,7 +260,22 @@ function p31LoadAudio(side, cb) {
   if (cache && cache.loading) { cache.waiting.push(cb); return; }
   P31.audio[side] = { loading: true, waiting: [cb], dur: meta.dur || 0 };
   var parts = new Array(meta.chunks);
-  var left = meta.chunks;
+  var left = meta.chunks, got = 0, fails = 0;
+  function step(bad) {
+    got++;
+    if (bad) fails++;
+    if (onStep) { try { onStep(got, meta.chunks, fails); } catch (e) {} }
+    if (--left !== 0) return;
+    var missing = fails > 0, j;
+    for (j = 0; j < parts.length; j++) if (!parts[j]) missing = true;
+    if (missing) {
+      var waiters = (P31.audio[side] && P31.audio[side].waiting) || [];
+      P31.audio[side] = null;
+      waiters.forEach(function (fn) { try { fn('الصوت مش قادر ينزل — جرّب تاني'); } catch (e) {} });
+      return;
+    }
+    p31AudioDone(side, parts, meta);
+  }
   for (var i = 0; i < meta.chunks; i++) {
     (function (idx) {
       db.collection('challenges').doc(ch.id).collection('audio').doc(side + '_' + idx).get()
@@ -251,8 +289,8 @@ function p31LoadAudio(side, cb) {
               parts[idx] = u8;
             }
           }
-          if (--left === 0) p31AudioDone(side, parts, meta);
-        }, function () { if (--left === 0) p31AudioDone(side, parts, meta); });
+          step(false);
+        }, function () { step(true); });
     })(i);
   }
 }
@@ -270,6 +308,11 @@ function p31AudioDone(side, parts, meta) {
   var el = new Audio();
   el.preload = 'auto';
   el.src = url;
+  el.addEventListener('error', function () {
+    if (P31.audio[side] && P31.audio[side].el === el) P31.audio[side].url = null;
+    toast('الملف مش قابل للتشغيل');
+    if (P31.playing === side) p31Stop();
+  });
   el.addEventListener('timeupdate', p31TickProgress);
   el.addEventListener('ended', function () { p31Stop(); });
   el.addEventListener('loadedmetadata', function () {
@@ -286,12 +329,20 @@ function p31PlayToggle(side) {
   if (P31.playing === side) { p31Stop(); return; }
   p31Stop();
   var cache = P31.audio[side];
-  if (cache && cache.el) return p31Start(side);
-  var slow = setTimeout(function () { toast('بجهّز الصوت…'); }, 600);
+  if (cache && cache.url) return p31Start(side);
+  var slow = setTimeout(function () { P31.prog[side] = 'بنزّل الصوت…'; p31Clock(side, P31.prog[side]); }, 500);
   p31LoadAudio(side, function (err) {
     clearTimeout(slow);
+    P31.prog[side] = null;
+    p31ClockReset(side);
     if (err) { toast(err); return; }
+    var a = P31.audio[side];
+    if (!a || !a.url) { toast('الصوت مش قادر ينزل — جرّب تاني'); return; }
     p31Start(side);
+  }, function (got, all) {
+    clearTimeout(slow);
+    P31.prog[side] = 'بنزّل ' + ar(got) + '/' + ar(all);
+    p31Clock(side, P31.prog[side]);
   });
 }
 
