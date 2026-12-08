@@ -8,22 +8,27 @@
    آخر سطر في الملف: P31.core = true;  ← لو مش موجود يبقى اللصق اتقطع.
    ============================================================ */
 
-window.P31 = window.P31 || {
-  ch: null,          // التحدي المعروض
-  chUnsub: null,
-  voteUnsub: null,
-  votes: { a: 0, b: 0, total: 0, mine: null },
-  audio: { a: null, b: null },   // { el, url, dur, loading }
-  lastTouch: 0,                  // آخر لمسة تشغيل (عشان ميتنفذش مرتين)
-  playing: null,
-  timer: null,
-  prog: {},        // نص التحميل الظاهر لكل جهة (بنزّل ١/٦)
-  note: {},        // رسالة الخطأ الظاهرة تحت كل جهة
-  want: null,      // الجهة اللي المستخدم طلب يشغلها
-  ready: false,
-  core: false,     // app-34 اتحمّل
-  ui: false        // app-35 اتحمّل
-};
+window.P31 = window.P31 || {};
+
+/* ملف app-31.js فيه var P31 = { busy: false } — نفس الاسم. لو اتحمّل قبلنا،
+   window.P31 بيبقى الحاجة الناقصة دي، وأي قراءة لـ P31.prog أو P31.audio
+   بترمي استثناء وتمنع رسم الكارت خالص. فبنكمّل الناقص بدل ما نفترض إننا الأول. */
+(function (P) {
+  if (P.ch === undefined) P.ch = null;
+  if (P.chUnsub === undefined) P.chUnsub = null;
+  if (P.voteUnsub === undefined) P.voteUnsub = null;
+  if (!P.votes) P.votes = { a: 0, b: 0, total: 0, mine: null };
+  if (!P.audio) P.audio = { a: null, b: null };
+  if (P.lastTouch === undefined) P.lastTouch = 0;
+  if (P.playing === undefined) P.playing = null;
+  if (P.timer === undefined) P.timer = null;
+  if (!P.prog) P.prog = {};
+  if (!P.note) P.note = {};
+  if (P.want === undefined) P.want = null;
+  if (P.ready === undefined) P.ready = false;
+  if (P.core === undefined) P.core = false;
+  if (P.ui === undefined) P.ui = false;
+})(window.P31);
 
 var P31 = window.P31;
 
@@ -34,7 +39,7 @@ var P31_CHAN = 'https://whatsapp.com/channel/0029VbE1JJF7j6gBvBMhD80P';
 var P31_CHUNK = 700000;          // حجم الجزء الواحد (تحت حد ١ ميجا للـ doc)
 
 var P31_MAXBYTES = 12 * 1024 * 1024;
-var P31_BUILD = 'v13';          // علامة النسخة اللي بتظهر في آخر الكارت
+var P31_BUILD = 'v14';          // علامة النسخة اللي بتظهر في آخر الكارت
 
 /* ---------------- أدوات ---------------- */
 function p31Ms(ts) {
@@ -95,9 +100,16 @@ function p31Listen() {
         pick = o;
       });
       P31.ch = pick;
+      P31.chErr = false;
       if (pick) p31VotesListen(pick.id); else p31VotesClear();
       p31Paint();
-    }, function () {});
+    }, function () {
+      /* فشلت القراءة: بنفكّ القفل عشان نقدر نعيد المحاولة، وبنعرض رسالة */
+      P31.chUnsub = null;
+      if (!P31.ch) { P31.chErr = true; p31Paint(); }
+      P31.chTries = (P31.chTries || 0) + 1;
+      if (P31.chTries < 6) setTimeout(function () { if (!P31.ch) p31Listen(); }, 3000 * P31.chTries);
+    });
 }
 
 function p31VotesClear() {
@@ -140,13 +152,38 @@ function p31Paint() {
   var box = p31Box();
   if (!box) return;
   var ch = P31.ch;
-  if (!ch) { box.innerHTML = ''; return; }
+  if (!ch) {
+    /* مفيش تحدي = سكوت. قراءة فشلت = رسالة وزرار محاولة، مش صندوق فاضي */
+    if (P31.chErr) {
+      box.innerHTML = '<div class="card ch-card" style="padding:14px;text-align:center">' +
+        '<div style="font-family:Amiri,serif;font-size:15px;color:#E8CF7A;margin-bottom:6px">مش قادر أجيب التحدي دلوقتي</div>' +
+        '<div class="ch-tiny" style="margin-bottom:10px">يمكن النت قطع. جرّب تاني.</div>' +
+        '<button class="btn btn-ghost btn-sm" id="ch-retry" style="width:100%">جرّب تاني</button></div>';
+      var rb = $('ch-retry');
+      if (rb) rb.onclick = function () { P31.chErr = false; P31.chUnsub = null; p31Paint(); p31Listen(); };
+    } else {
+      box.innerHTML = '';
+    }
+    return;
+  }
   var open = {};
   ['a', 'b'].forEach(function (sd) {
     var el = $('ch-txt-' + sd);
     if (el && el.classList.contains('show')) open[sd] = 1;
   });
-  box.innerHTML = p31CardHTML(ch);
+  try {
+    box.innerHTML = p31CardHTML(ch);
+  } catch (e) {
+    /* أي استثناء في الرسم بيبان، ومستحيل الكارت يختفي من غير أثر */
+    P31.chErr = false;
+    box.innerHTML = '<div class="card ch-card" style="padding:14px;text-align:center">' +
+      '<div style="font-family:Amiri,serif;font-size:15px;color:#E8CF7A;margin-bottom:6px">حصلت مشكلة في عرض التحدي</div>' +
+      '<div class="ch-tiny" style="margin-bottom:10px">' + esc(String((e && e.message) || e)) + '</div>' +
+      '<button class="btn btn-ghost btn-sm" id="ch-reload" style="width:100%">حدّث الصفحة</button></div>';
+    var rl = $('ch-reload');
+    if (rl) rl.onclick = function () { location.reload(); };
+    return;
+  }
   p31Bind();
   ['a', 'b'].forEach(function (sd) {
     if (!open[sd]) return;
