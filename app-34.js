@@ -1,0 +1,432 @@
+/* ============================================================
+   أثر | ATHAR — التحديات · الجزء 34 من 35 (النواة + اللي الناس بتشوفه)
+   - مساحة مشتركة window.P31 (لازم يتحمّل قبل app-35.js)
+   - قراءة التحدي والتصويت من Firestore
+   - مشغّل الصوت (تشغيل/إيقاف + شريط تقدم)
+   - كارت الرئيسية + صفحة التحدي + شريط قناة واتساب
+   مفيش أي حاجة بتترسم هنا لوحده: كل الرسم بيتنادى من app-35.js.
+   آخر سطر في الملف: P31.core = true;  ← لو مش موجود يبقى اللصق اتقطع.
+   ============================================================ */
+
+window.P31 = window.P31 || {
+  ch: null,          // التحدي المعروض
+  chUnsub: null,
+  voteUnsub: null,
+  votes: { a: 0, b: 0, total: 0, mine: null },
+  audio: { a: null, b: null },   // { el, url, dur, loading }
+  playing: null,
+  timer: null,
+  ready: false,
+  core: false,     // app-34 اتحمّل
+  ui: false        // app-35 اتحمّل
+};
+
+var P31 = window.P31;
+
+var P31_WA = '201124573377';     // رقم المؤسس — بيفتح الشات على طول
+
+var P31_CHAN = 'https://whatsapp.com/channel/0029VbE1JJF7j6gBvBMhD80P';
+
+var P31_CHUNK = 700000;          // حجم الجزء الواحد (تحت حد ١ ميجا للـ doc)
+
+var P31_MAXBYTES = 12 * 1024 * 1024;
+
+/* ---------------- أدوات ---------------- */
+function p31Ms(ts) {
+  if (!ts) return 0;
+  if (ts.seconds) return ts.seconds * 1000;
+  if (ts.toMillis) return ts.toMillis();
+  var t = Date.parse(ts);
+  return isNaN(t) ? 0 : t;
+}
+
+function p31Dur(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return ar(m) + ':' + (s < 10 ? '٠' + ar(s) : ar(s));
+}
+
+function p31Left(ms) {
+  var d = ms - Date.now();
+  if (d <= 0) return 'التصويت قفل';
+  var m = Math.floor(d / 60000), h = Math.floor(m / 60);
+  if (h >= 24) return 'باقي ' + ar(Math.floor(h / 24)) + ' يوم و' + ar(h % 24) + ' ساعة';
+  if (h >= 1) return 'باقي ' + ar(h) + ' ساعة و' + ar(m % 60) + ' دقيقة';
+  return 'باقي ' + ar(Math.max(1, m)) + ' دقيقة';
+}
+
+function p31TypeName(t) { return t === 'khatera' ? 'خاطرة' : 'قصيدة صوتية'; }
+
+function p31Wa(text) {
+  return 'https://wa.me/' + P31_WA + '?text=' + encodeURIComponent(text);
+}
+
+/* ---------------- قراءة التحدي الحالي ---------------- */
+function p31Listen() {
+  if (!state.uid || !db) return;
+  if (P31.chUnsub) return;
+  P31.chUnsub = db.collection('challenges').orderBy('createdAt', 'desc').limit(4)
+    .onSnapshot(function (snap) {
+      var pick = null;
+      snap.forEach(function (d) {
+        var o = d.data() || {};
+        if (o.status === 'draft') return;
+        if (pick) return;
+        o.id = d.id;
+        pick = o;
+      });
+      P31.ch = pick;
+      if (pick) p31VotesListen(pick.id); else p31VotesClear();
+      p31Paint();
+    }, function () {});
+}
+
+function p31VotesClear() {
+  if (P31.voteUnsub) { try { P31.voteUnsub(); } catch (e) {} P31.voteUnsub = null; }
+  P31.votes = { a: 0, b: 0, total: 0, mine: null };
+}
+
+function p31VotesListen(cid) {
+  if (P31.voteUnsub && P31.voteCid === cid) return;
+  p31VotesClear();
+  P31.voteCid = cid;
+  P31.voteUnsub = db.collection('challenges').doc(cid).collection('votes')
+    .onSnapshot(function (snap) {
+      var a = 0, b = 0, mine = null;
+      snap.forEach(function (d) {
+        var o = d.data() || {};
+        if (o.choice === 'a') a++; else if (o.choice === 'b') b++;
+        if (d.id === state.uid) mine = o.choice;
+      });
+      P31.votes = { a: a, b: b, total: a + b, mine: mine };
+      p31Paint();
+    }, function () {});
+}
+
+/* ---------------- الكارت في الرئيسية ---------------- */
+function p31Box() {
+  var home = $('s-home');
+  if (!home) return null;
+  var box = $('ch-box');
+  if (box) return box;
+  box = document.createElement('div');
+  box.id = 'ch-box';
+  var before = $('p18-box') || $('p4-writers') || $('feed');
+  if (before && before.parentNode === home) home.insertBefore(box, before);
+  else home.appendChild(box);
+  return box;
+}
+
+function p31Paint() {
+  var box = p31Box();
+  if (!box) return;
+  var ch = P31.ch;
+  if (!ch) { box.innerHTML = ''; return; }
+  box.innerHTML = p31CardHTML(ch);
+  p31Bind();
+  p31TickProgress();
+}
+
+function p31SideHTML(ch, side) {
+  var name = side === 'a' ? (ch.aName || 'المتحدي الأول') : (ch.bName || 'المتحدي التاني');
+  var on = P31.playing === side ? ' on' : '';
+  var act = P31.playing === side ? ' act' : '';
+  var meta = ch[side + 'Audio'];
+  var control;
+  if (ch.type === 'khatera') {
+    control = '<div class="ch-pl"><button class="ch-pbtn' + act + '" data-read="' + side + '" ' +
+      'style="width:auto;border-radius:99px;padding:0 10px;height:27px;font-size:10.5px;font-weight:800">' +
+      (on ? 'إخفاء' : 'اقرأ') + '</button></div>';
+  } else if (meta && meta.chunks) {
+    control = '<div class="ch-pl">' +
+      '<button class="ch-pbtn' + act + '" data-play="' + side + '">' +
+      (on ? '<svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>'
+          : '<svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>') +
+      '</button>' +
+      '<div class="ch-trk"><i id="ch-trk-' + side + '"></i></div>' +
+      '<span class="ch-t" id="ch-t-' + side + '">' + p31Dur(meta.dur) + '</span></div>';
+  } else {
+    control = '<div class="ch-pl"><span class="ch-t" style="min-width:0">الصوت لسه بيترفع</span></div>';
+  }
+  var txt = '';
+  return '<div class="ch-side' + on + '"><div class="avatar big">' + esc((name || 'أ').charAt(0)) + '</div>' +
+    '<b>' + esc(name) + '</b>' + control + '</div>';
+}
+
+function p31CardHTML(ch) {
+  var closed = p31Ms(ch.closeAt) && Date.now() > p31Ms(ch.closeAt);
+  var v = P31.votes;
+  var pa = v.total ? Math.round((v.a / v.total) * 100) : 0;
+  var pb = v.total ? 100 - pa : 0;
+  var h = '<div class="card ch-card">' +
+    '<div class="row spread"><span class="ch-kick"><i></i> ' +
+      (ch.status === 'announced' ? 'التحدي الأخير' : 'تحدي اليوم') + '</span>' +
+      '<span class="tag">' + p31TypeName(ch.type) + '</span></div>' +
+    '<div class="ch-duel">' + p31SideHTML(ch, 'a') +
+      '<div class="ch-vs">VS</div>' + p31SideHTML(ch, 'b') + '</div>' +
+    (ch.type === 'khatera'
+      ? '<div class="ch-txt" id="ch-txt-a">' + esc(ch.aText || '') + '</div>' +
+        '<div class="ch-txt" id="ch-txt-b">' + esc(ch.bText || '') + '</div>'
+      : '');
+
+  if (ch.status === 'announced') {
+    var wname = ch.winner === 'b' ? (ch.bName || 'المتحدي التاني') : (ch.aName || 'المتحدي الأول');
+    h += '<div class="ch-win">🏆 الفايز: ' + esc(wname) + '</div>';
+  } else {
+    h += '<div class="ch-clock" id="ch-clock">' + p31Left(p31Ms(ch.closeAt)) + '</div>';
+  }
+
+  if (!closed && ch.status !== 'announced') {
+    var mineA = v.mine === 'a', mineB = v.mine === 'b';
+    h += '<div class="ch-vrow">' +
+      '<button class="ch-vote' + (mineA ? ' on' : (v.mine ? ' off' : '')) + '" data-vote="a">' +
+        '<span class="ch-vc">' + (mineA ? '✓' : esc((ch.aName || 'أ').charAt(0))) + '</span> ' + esc(ch.aName || 'الأول') + '</button>' +
+      '<button class="ch-vote' + (mineB ? ' on' : (v.mine ? ' off' : '')) + '" data-vote="b">' +
+        '<span class="ch-vc">' + (mineB ? '✓' : esc((ch.bName || 'ب').charAt(0))) + '</span> ' + esc(ch.bName || 'التاني') + '</button>' +
+      '</div>';
+  }
+
+  h += '<div class="ch-res">' +
+    '<div class="ch-lab"><span>' + esc(ch.aName || 'الأول') + ' <b>' + ar(pa) + '٪</b></span>' +
+      '<span><b>' + ar(pb) + '٪</b> ' + esc(ch.bName || 'التاني') + '</span></div>' +
+    '<div class="ch-bar"><i class="a" style="width:' + pa + '%"></i><i class="b" style="width:' + pb + '%"></i></div>' +
+    '<div class="ch-tot">' + (v.total
+      ? ar(v.total) + ' صوت · ' + ar(v.a) + ' ل' + esc(ch.aName || 'الأول') + ' و' + ar(v.b) + ' ل' + esc(ch.bName || 'التاني')
+      : (ch.status === 'announced' ? 'التحدي اتقفل' : 'مفيش أصوات لسه — دوس على اسم اللي عجبك')) + '</div>' +
+    '</div>';
+
+  h += '<button class="btn btn-gold" id="ch-sub">' +
+    '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.6 7.3L3.5 20.4l1.6-4.2a8.4 8.4 0 1 1 15.4-4.6z"/>' +
+    '<path d="M9 9.4c.4 2.4 2.2 4.2 4.6 4.6l1.2-1.5 1.8.7-.4 1.6c-2.9.5-6.3-2.9-5.8-5.8l1.6-.4.7 1.8L11.2 11"/></svg>' +
+    ' ابعت مشاركتك على واتساب</button>' +
+    '<div class="ch-tiny">اسمع الاتنين فوق · اضغط على الكارت لكل التفاصيل</div>' +
+    '</div>';
+  return h;
+}
+
+function p31Bind() {
+  var box = $('ch-box');
+  if (!box) return;
+  box.onclick = function (e) {
+    var t = e.target;
+    var pl = t.closest ? t.closest('[data-play]') : null;
+    if (pl) { e.preventDefault(); p31PlayToggle(pl.getAttribute('data-play')); return; }
+    var rd = t.closest ? t.closest('[data-read]') : null;
+    if (rd) {
+      e.preventDefault();
+      var side = rd.getAttribute('data-read');
+      var el = $('ch-txt-' + side);
+      if (el) el.classList.toggle('show');
+      return;
+    }
+    var vt = t.closest ? t.closest('[data-vote]') : null;
+    if (vt) { e.preventDefault(); p31Vote(vt.getAttribute('data-vote')); return; }
+    if (t.closest && t.closest('#ch-sub')) { e.preventDefault(); p31Page(); return; }
+    if (t.closest && t.closest('.ch-card') && P31.ch) { p31Page(); }
+  };
+}
+
+/* ---------------- الصوت ---------------- */
+function p31LoadAudio(side, cb) {
+  var ch = P31.ch;
+  var meta = ch && ch[side + 'Audio'];
+  if (!meta || !meta.chunks) return cb('مفيش ملف صوت');
+  var cache = P31.audio[side];
+  if (cache && cache.url) return cb(null, cache);
+  if (cache && cache.loading) { cache.waiting.push(cb); return; }
+  P31.audio[side] = { loading: true, waiting: [cb], dur: meta.dur || 0 };
+  var parts = new Array(meta.chunks);
+  var left = meta.chunks;
+  for (var i = 0; i < meta.chunks; i++) {
+    (function (idx) {
+      db.collection('challenges').doc(ch.id).collection('audio').doc(side + '_' + idx).get()
+        .then(function (d) {
+          if (d.exists) {
+            var o = d.data() || {};
+            if (o.b && o.b.toUint8Array) parts[idx] = o.b.toUint8Array();
+            else if (o.b64) {
+              var raw = atob(o.b64), u8 = new Uint8Array(raw.length);
+              for (var k = 0; k < raw.length; k++) u8[k] = raw.charCodeAt(k);
+              parts[idx] = u8;
+            }
+          }
+          if (--left === 0) p31AudioDone(side, parts, meta);
+        }, function () { if (--left === 0) p31AudioDone(side, parts, meta); });
+    })(i);
+  }
+}
+
+function p31AudioDone(side, parts, meta) {
+  var total = 0, i;
+  for (i = 0; i < parts.length; i++) total += parts[i] ? parts[i].length : 0;
+  var all = new Uint8Array(total), off = 0;
+  for (i = 0; i < parts.length; i++) {
+    if (!parts[i]) continue;
+    all.set(parts[i], off); off += parts[i].length;
+  }
+  var blob = new Blob([all], { type: meta.mime || 'audio/mpeg' });
+  var url = URL.createObjectURL(blob);
+  var el = new Audio();
+  el.preload = 'auto';
+  el.src = url;
+  el.addEventListener('timeupdate', p31TickProgress);
+  el.addEventListener('ended', function () { p31Stop(); });
+  el.addEventListener('loadedmetadata', function () {
+    if (!P31.audio[side]) return;
+    P31.audio[side].dur = el.duration || meta.dur || 0;
+    p31TickProgress();
+  });
+  var prev = P31.audio[side] || {};
+  P31.audio[side] = { el: el, url: url, dur: meta.dur || 0, loading: false, waiting: [] };
+  (prev.waiting || []).forEach(function (fn) { try { fn(null, P31.audio[side]); } catch (e) {} });
+}
+
+function p31PlayToggle(side) {
+  if (P31.playing === side) { p31Stop(); return; }
+  p31Stop();
+  var cache = P31.audio[side];
+  if (cache && cache.el) return p31Start(side);
+  var slow = setTimeout(function () { toast('بجهّز الصوت…'); }, 600);
+  p31LoadAudio(side, function (err) {
+    clearTimeout(slow);
+    if (err) { toast(err); return; }
+    p31Start(side);
+  });
+}
+
+function p31Start(side) {
+  var a = P31.audio[side];
+  if (!a || !a.el) return;
+  P31.playing = side;
+  try { a.el.currentTime = 0; } catch (e) {}
+  var pr = a.el.play();
+  if (pr && pr.catch) pr.catch(function () { toast('مش عارف أشغّل الصوت'); p31Stop(); });
+  p31Paint();
+  if (P31.timer) clearInterval(P31.timer);
+  P31.timer = setInterval(p31TickProgress, 250);
+}
+
+function p31Stop() {
+  if (P31.playing) {
+    var a = P31.audio[P31.playing];
+    if (a && a.el) { try { a.el.pause(); a.el.currentTime = 0; } catch (e) {} }
+  }
+  P31.playing = null;
+  if (P31.timer) { clearInterval(P31.timer); P31.timer = null; }
+  p31Paint();
+}
+
+function p31TickProgress() {
+  var side = P31.playing;
+  var clock = $('ch-clock');
+  if (clock && P31.ch) clock.textContent = p31Left(p31Ms(P31.ch.closeAt));
+  if (!side) return;
+  var a = P31.audio[side];
+  if (!a || !a.el) return;
+  var dur = a.el.duration || a.dur || 0;
+  var cur = a.el.currentTime || 0;
+  var trk = $('ch-trk-' + side);
+  if (trk && dur) trk.style.width = Math.min(100, (cur / dur) * 100) + '%';
+  var t = $('ch-t-' + side);
+  if (t) t.textContent = p31Dur(cur);
+}
+
+/* ---------------- التصويت ---------------- */
+function p31Vote(side) {
+  var ch = P31.ch;
+  if (!ch) return;
+  if (!state.uid) { toast('سجّل دخول الأول عشان تصوّت'); return; }
+  if (ch.status === 'announced') { toast('التحدي ده اتقفل'); return; }
+  if (p31Ms(ch.closeAt) && Date.now() > p31Ms(ch.closeAt)) { toast('التصويت قفل'); return; }
+  if (P31.votes.mine) { toast('انت صوّت في التحدي ده خلاص'); return; }
+  var btn = document.querySelector('.ch-vote[data-vote="' + side + '"]');
+  if (btn) btn.classList.add('on');
+  db.collection('challenges').doc(ch.id).collection('votes').doc(state.uid)
+    .set({ choice: side, uid: state.uid, at: FS.serverTimestamp() })
+    .then(function () { toast('تم تسجيل صوتك ✓'); })
+    .catch(function (e) {
+      p31Paint();
+      toast(authErrText(e));
+    });
+}
+
+/* ---------------- صفحة التحدي ---------------- */
+function p31Page() {
+  var ch = P31.ch;
+  if (!ch) return;
+  var o = $('ch-pg');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'ch-pg';
+    o.className = 'ch-ov';
+    document.body.appendChild(o);
+  }
+  var type = p31TypeName(ch.type);
+  o.innerHTML =
+    '<div class="ch-top"><b>تحدي اليوم</b><button class="btn btn-ghost btn-sm" id="ch-pg-x">رجوع</button></div>' +
+    '<div class="ch-body">' +
+      '<div class="card" style="background:linear-gradient(160deg,#221c0e,#1C1C26 70%);border:1px solid rgba(212,175,55,.3)">' +
+        '<div class="row spread"><span class="ch-kick" style="font-size:16px"><i></i> ' +
+          esc(ch.aName || 'الأول') + ' × ' + esc(ch.bName || 'التاني') + '</span>' +
+          '<span class="tag">' + type + '</span></div>' +
+        '<div class="ch-tot" style="margin-top:8px">' + p31Left(p31Ms(ch.closeAt)) + '</div>' +
+      '</div>' +
+      '<div class="card" style="border:1.4px solid rgba(212,175,55,.45);background:linear-gradient(170deg,#221c0e,#1C1C26 65%)">' +
+        '<div style="font-family:Amiri,serif;font-size:17px;color:var(--gold)">ابعت مشاركتك في تحدي النهارده</div>' +
+        '<div class="ch-step"><i>١</i><span>لو <b style="color:#E8CF7A">شعر</b>: ابعت <b style="color:#E8CF7A">اسمك</b> + ' +
+          '<b style="color:#E8CF7A">القصيدة بصوتك في ملف صوتي</b>.</span></div>' +
+        '<div class="ch-step"><i>٢</i><span>ولو <b style="color:#E8CF7A">خاطرة</b>: ابعت <b style="color:#E8CF7A">اسمك</b> + ' +
+          '<b style="color:#E8CF7A">الخاطرة مكتوبة</b>.</span></div>' +
+        '<div class="ch-step"><i>٣</i><span>كل ده على <b style="color:#E8CF7A">واتساب المؤسس</b> من الزرار اللي تحت.</span></div>' +
+        '<a class="btn btn-gold" id="ch-pg-wa" href="' + p31Wa('مشاركتي في تحدي أثر — اسمي: ') +
+          '" target="_blank" rel="noopener" style="margin-top:15px;text-decoration:none">ابعت على واتساب</a>' +
+        '<div class="ch-tiny">هيفتحلك شات المؤسس على طول · من غير ما رقمه يظهر</div>' +
+        '<div class="divider">أو</div>' +
+        '<a class="btn btn-ghost" id="ch-pg-join" href="' + p31Wa('عايز أنضم لتحدي أثر') +
+          '" target="_blank" rel="noopener" style="text-decoration:none">اطلب انضمام للتحدي</a>' +
+        '<div class="ch-tiny">هنراجع الطلب ونكلمك لو التحدي جالك</div>' +
+      '</div>' +
+      '<div class="card" style="padding:12px 14px"><div class="row spread" style="font-size:11px;color:var(--muted);font-weight:600">' +
+        '<span>آخر ميعاد لاستلام المشاركات</span><span style="color:#E8CF7A">' +
+        (p31Ms(ch.closeAt) ? p31When(p31Ms(ch.closeAt)) : '—') + '</span></div></div>' +
+      '<div class="ch-tiny">التحدي بيتغير كل يوم · تحدي جديد بين اتنين</div>' +
+    '</div>';
+  o.classList.add('show');
+  $('ch-pg-x').onclick = function () { o.classList.remove('show'); };
+}
+
+function p31When(ms) {
+  var d = new Date(ms);
+  var h = d.getHours(), m = d.getMinutes();
+  var ap = h >= 12 ? 'م' : 'ص';
+  var hh = h % 12; if (!hh) hh = 12;
+  return ar(d.getDate()) + '/' + ar(d.getMonth() + 1) + ' · ' + ar(hh) + ':' + (m < 10 ? '٠' + ar(m) : ar(m)) + ' ' + ap;
+}
+
+/* ---------------- شريط قناة واتساب فوق في الرئيسية ---------------- */
+function p31Channel() {
+  var home = $('s-home');
+  if (!home) return;
+  var old = $('menu-channel');
+  if (old) old.style.display = 'none';
+  if ($('ch-chan')) return;
+  var bar = home.querySelector('.topbar');
+  if (!bar) return;
+  var a = document.createElement('a');
+  a.id = 'ch-chan';
+  a.className = 'ch-chan';
+  a.href = P31_CHAN;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.6 7.3L3.5 20.4l1.6-4.2a8.4 8.4 0 1 1 15.4-4.6z"/>' +
+    '<path d="M9 9.4c.4 2.4 2.2 4.2 4.6 4.6l1.2-1.5 1.8.7-.4 1.6c-2.9.5-6.3-2.9-5.8-5.8l1.6-.4.7 1.8L11.2 11"/></svg>' +
+    '<span>خش قناتنا على واتساب</span>';
+  var word = bar.querySelector('.wordmark');
+  if (word && word.nextSibling) bar.insertBefore(a, word.nextSibling);
+  else bar.appendChild(a);
+}
+
+/* علامة إن النواة اتحمّلت — app-35 بيفحصها قبل ما يشتغل */
+P31.core = true;
