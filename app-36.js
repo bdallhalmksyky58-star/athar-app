@@ -34,12 +34,40 @@ var P31 = window.P31;
 
 var P31_WA = '201124573377';     // رقم المؤسس — بيفتح الشات على طول
 
+/* المؤسسون اللي بيستقبلوا مشاركات التحدي — الاسم بس اللي بيظهر، والرقم بيتحوّل لينك ومش بيتعرض */
+var P31_FOUNDERS = [
+  { name: 'عبدالله المكسيكي', wa: '201124573377' },
+  { name: 'اسماء محسن', wa: '201124750691' },
+  { name: 'شيذو وليد', wa: '201095454305' }
+];
+
+(function p31FounderCSS() {
+  if (document.getElementById('ch-fw-css')) return;
+  var st = document.createElement('style');
+  st.id = 'ch-fw-css';
+  st.textContent =
+    '.ch-frow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}' +
+    '.ch-fbtn{display:block;text-align:center;padding:12px 6px;border-radius:14px;border:1.4px solid rgba(212,175,55,.55);' +
+      'background:linear-gradient(170deg,#2A2311,#1C1C26);color:#E8CF7A;font-family:Cairo,sans-serif;font-size:12.5px;' +
+      'font-weight:700;line-height:1.5;text-decoration:none}' +
+    '.ch-fbtn:active{transform:scale(.97)}' +
+    '.ch-flab{font-size:11.5px;color:var(--muted);margin-top:14px;font-weight:600}';
+  document.head.appendChild(st);
+})();
+
+function p31FoundersRow(text) {
+  return '<div class="ch-frow">' + P31_FOUNDERS.map(function (f) {
+    return '<a class="ch-fbtn" href="https://wa.me/' + f.wa + '?text=' + encodeURIComponent(text) +
+      '" target="_blank" rel="noopener">' + f.name + '</a>';
+  }).join('') + '</div>';
+}
+
 var P31_CHAN = 'https://whatsapp.com/channel/0029VbE1JJF7j6gBvBMhD80P';
 
 var P31_CHUNK = 700000;          // حجم الجزء الواحد (تحت حد ١ ميجا للـ doc)
 
 var P31_MAXBYTES = 12 * 1024 * 1024;
-var P31_BUILD = 'v14';          // علامة النسخة اللي بتظهر في آخر الكارت
+var P31_BUILD = 'v15';          // علامة النسخة اللي بتظهر في آخر الكارت
 
 /* ---------------- أدوات ---------------- */
 function p31Ms(ts) {
@@ -530,14 +558,11 @@ function p31Page() {
           '<b style="color:#E8CF7A">القصيدة بصوتك في ملف صوتي</b>.</span></div>' +
         '<div class="ch-step"><i>٢</i><span>ولو <b style="color:#E8CF7A">خاطرة</b>: ابعت <b style="color:#E8CF7A">اسمك</b> + ' +
           '<b style="color:#E8CF7A">الخاطرة مكتوبة</b>.</span></div>' +
-        '<div class="ch-step"><i>٣</i><span>كل ده على <b style="color:#E8CF7A">واتساب المؤسس</b> من الزرار اللي تحت.</span></div>' +
-        '<a class="btn btn-gold" id="ch-pg-wa" href="' + p31Wa('مشاركتي في تحدي أثر — اسمي: ') +
-          '" target="_blank" rel="noopener" style="margin-top:15px;text-decoration:none">ابعت على واتساب</a>' +
-        '<div class="ch-tiny">هيفتحلك شات المؤسس على طول · من غير ما رقمه يظهر</div>' +
-        '<div class="divider">أو</div>' +
-        '<a class="btn btn-ghost" id="ch-pg-join" href="' + p31Wa('عايز أنضم لتحدي أثر') +
-          '" target="_blank" rel="noopener" style="text-decoration:none">اطلب انضمام للتحدي</a>' +
-        '<div class="ch-tiny">هنراجع الطلب ونكلمك لو التحدي جالك</div>' +
+        '<div class="ch-step"><i>٣</i><span>كل ده على <b style="color:#E8CF7A">واتساب</b> — اختار مؤسس من التلاتة اللي تحت.</span></div>' +
+        '<div class="ch-flab">تواصل مع المؤسسين</div>' +
+        p31FoundersRow('مشاركتي في تحدي أثر — اسمي: ') +
+        '<div class="ch-tiny">الزرار بيفتحلك شات المؤسس على طول · من غير ما رقم حد يظهر</div>' +
+        '<div class="ch-tiny">وعايز تنضم للتحدي؟ ابعت لنفس المؤسس واكتب «عايز أنضم».</div>' +
       '</div>' +
       '<div class="card" style="padding:12px 14px"><div class="row spread" style="font-size:11px;color:var(--muted);font-weight:600">' +
         '<span>آخر ميعاد لاستلام المشاركات</span><span style="color:#E8CF7A">' +
