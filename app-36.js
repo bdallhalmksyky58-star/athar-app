@@ -641,5 +641,447 @@ function p31Channel() {
   else bar.appendChild(a);
 }
 
+
+/* ============================================================
+   أثر · إعلان المؤسس — كارت دهبي بيظهر لكل الأعضاء ١٠ ثواني
+   meta/broadcast        = { id, text, link, btn, at, by }
+   broadcast_seen/{key}  = { bid, uid, at }   key = bid + '_' + uid
+   ============================================================ */
+var P38 = { bid: null, timer: null, busy: false };
+
+(function p38CSS() {
+  if ($('p38-style')) return;
+  var st = document.createElement('style');
+  st.id = 'p38-style';
+  st.textContent =
+    '.p38c{border-radius:18px;padding:1.6px;background:linear-gradient(160deg,#D4AF37,#7a6420 55%,#D4AF37);margin:10px 12px 4px}' +
+    '.p38c .in{border-radius:17px;background:linear-gradient(165deg,#2A2311,#1C1C26 70%);padding:13px 14px 12px}' +
+    '.p38c .kick{display:flex;align-items:center;gap:7px;font-family:Cairo,sans-serif;font-size:10.5px;letter-spacing:.4px;color:#E8CF7A;font-weight:700}' +
+    '.p38c .kick i{width:6px;height:6px;border-radius:50%;background:#D4AF37;box-shadow:0 0 0 3px rgba(212,175,55,.18)}' +
+    '.p38c .m{font-family:Amiri,serif;font-size:15.5px;line-height:1.85;color:#F5F1E6;margin:7px 0 11px;white-space:pre-wrap;word-break:break-word}' +
+    '.p38c .row{display:flex;gap:8px;align-items:center}' +
+    '.p38c .b1{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:#D4AF37;color:#14110A;' +
+      'border-radius:12px;padding:10px;font-family:Cairo,sans-serif;font-weight:700;font-size:13px;text-decoration:none}' +
+    '.p38c .x{width:38px;height:38px;border-radius:12px;border:1px solid rgba(212,175,55,.35);display:grid;place-items:center;' +
+      'color:#B9AE93;background:none;font-family:Cairo,sans-serif;font-size:14px}' +
+    '.p38c .x.wide{width:100%;height:38px;font-size:12.5px}' +
+    '.p38c .prog{display:flex;align-items:center;gap:7px;margin-top:9px;font-family:Cairo,sans-serif;font-size:9.5px;color:#8a8478}' +
+    '.p38c .prog .t{flex:1;height:2px;background:rgba(212,175,55,.2);border-radius:2px;overflow:hidden}' +
+    '.p38c .prog .t i{display:block;height:100%;width:100%;background:#D4AF37;animation:p38drain 10s linear forwards}' +
+    '@keyframes p38drain{from{width:100%}to{width:0%}}' +
+    '.p38c .note{font-family:Cairo,sans-serif;font-size:9.5px;color:#7d776b;margin-top:7px;text-align:center}' +
+    '.p38s{position:fixed;inset:0;z-index:392;background:rgba(5,5,7,.62);display:none;align-items:flex-end}' +
+    '.p38s.on{display:flex}' +
+    '.p38s .bx{width:100%;max-height:94vh;overflow-y:auto;background:#101014;border-radius:22px 22px 0 0;' +
+      'border-top:1px solid rgba(212,175,55,.45);padding:14px 15px 26px}' +
+    '.p38s .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}' +
+    '.p38s .hd b{font-family:Amiri,serif;font-size:19px;color:#D4AF37}' +
+    '.p38s .lab{font-family:Cairo,sans-serif;font-size:11.5px;color:#9a9488;font-weight:700;margin:12px 0 6px}' +
+    '.p38s textarea,.p38s input{width:100%;box-sizing:border-box;background:#1A1A22;border:1px solid #2c2c36;border-radius:14px;' +
+      'padding:11px 12px;font-family:Cairo,sans-serif;font-size:13px;line-height:1.9;color:#F2EFE6;resize:none}' +
+    '.p38s input{direction:ltr;text-align:left}' +
+    '.p38s .cnt{font-family:Cairo,sans-serif;font-size:10px;color:#6f6a60;text-align:left;margin-top:5px}' +
+    '.p38s .hint{font-family:Cairo,sans-serif;font-size:10.5px;color:#6f6a60;margin-top:6px;line-height:1.7}' +
+    '.p38s .warn{display:flex;gap:8px;align-items:flex-start;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.35);' +
+      'border-radius:14px;padding:10px 12px;margin-top:14px;font-family:Cairo,sans-serif;font-size:11.5px;line-height:1.8;color:#D9CFAF}' +
+    '.p38s .prevlab{font-family:Cairo,sans-serif;font-size:10.5px;color:#8a8478;margin:16px 0 7px;text-align:center}' +
+    '.p38s .send{width:100%;margin-top:16px;background:#D4AF37;color:#14110A;border:none;border-radius:14px;padding:14px;' +
+      'font-family:Cairo,sans-serif;font-weight:800;font-size:14px}' +
+    '.p38s .send[disabled]{opacity:.6}' +
+    '.p38s .lk{margin-top:12px;text-align:center;font-family:Cairo,sans-serif;font-size:11.5px;color:#8a8478;' +
+      'text-decoration:underline;text-underline-offset:3px}' +
+    '.p38s .it{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #202028;font-family:Cairo,sans-serif}' +
+    '.p38s .av{width:32px;height:32px;border-radius:50%;background:rgba(212,175,55,.15);border:1px solid rgba(212,175,55,.45);' +
+      'color:#E8CF7A;display:grid;place-items:center;font-size:12px;font-weight:700;flex:0 0 auto}' +
+    '.p38s .nm{flex:1;font-size:13px;color:#F2EFE6}' +
+    '.p38s .tm{font-size:10.5px;color:#8a8478}' +
+    '.p38s .kpi{display:flex;gap:8px;margin:10px 0 14px}' +
+    '.p38s .kpi div{flex:1;background:#1B1B23;border:1px solid #2a2a33;border-radius:14px;padding:10px 6px;text-align:center;font-family:Cairo,sans-serif}' +
+    '.p38s .kpi b{display:block;font-family:Amiri,serif;font-size:19px;color:#F5F1E6}' +
+    '.p38s .kpi span{font-size:10px;color:#8a8478}';
+  document.head.appendChild(st);
+})();
+
+/* لينك آمن: http/https بس، ولو كتب الدومين لوحده بنكمّل https */
+function p38Link(v) {
+  var u = String(v || '').trim().slice(0, 300);
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) {
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(u)) u = 'https://' + u;
+    else return '';
+  }
+  return /^https?:\/\/[^\s<>"']+$/i.test(u) ? u : '';
+}
+
+function p38Hide() {
+  if (P38.timer) { clearTimeout(P38.timer); P38.timer = null; }
+  var c = $('p38-card');
+  if (c && c.parentNode) c.parentNode.removeChild(c);
+}
+
+/* الكارت اللي بيشوفه العضو */
+/* كلام الزرار: اللي كتبه المؤسس، ولو سابه فاضي «افتح اللينك» */
+var P38_ARROW = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" ' +
+  'stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>';
+
+/* شكل الكارت — نفس الماركب للعضو وللمعاينة */
+function p38CardHTML(d, prev) {
+  var link = p38Link(d.link);
+  var lbl = String(d.btn || '').trim().slice(0, 24) || 'افتح اللينك';
+  var row;
+  if (link && prev) {
+    row = '<div class="row"><span class="b1">' + esc(lbl) + P38_ARROW + '</span><span class="x">✕</span></div>';
+  } else if (link) {
+    row = '<div class="row"><a class="b1" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(lbl) +
+      P38_ARROW + '</a><button class="x" id="p38-x">✕</button></div>';
+  } else if (prev) {
+    row = '<div class="row"><span class="x wide">تم</span></div>';
+  } else {
+    row = '<div class="row"><button class="x wide" id="p38-x">تم</button></div>';
+  }
+  return '<div class="in">' +
+    '<div class="kick"><i></i> رسالة من المؤسس</div>' +
+    '<div class="m">' + esc(d.text) + '</div>' + row +
+    '<div class="prog"><span>بتختفي بعد ١٠ ثواني</span><span class="t"><i' +
+      (prev ? ' style="animation:none;width:64%"' : '') + '></i></span></div>' +
+    '<div class="note">المؤسس بيشوف مين شاف الإعلان</div>' +
+    '</div>';
+}
+
+function p38Show(d) {
+  var home = $('s-home');
+  if (!home) return;
+  var tb = home.querySelector('.topbar');
+  if (!tb) return;
+  p38Hide();
+  var card = document.createElement('div');
+  card.id = 'p38-card';
+  card.className = 'p38c';
+  card.innerHTML = p38CardHTML(d, false);
+  tb.parentNode.insertBefore(card, tb.nextSibling);
+  var x = $('p38-x');
+  if (x) x.onclick = p38Hide;
+  P38.timer = setTimeout(p38Hide, 10000);
+  try {
+    db.collection('broadcast_seen').doc(d.id + '_' + state.uid)
+      .set({ bid: d.id, uid: state.uid, at: FS.serverTimestamp() }).catch(function () {});
+  } catch (e) {}
+}
+
+/* قراءة الإعلان الحالي — مرة واحدة لكل عضو */
+function p38Load() {
+  if (!state.uid || !db) return;
+  db.collection('meta').doc('broadcast').get().then(function (s) {
+    if (!s || !s.exists) return;
+    var d = s.data() || {};
+    if (!d.id || !d.text) return;
+    if (P38.bid === d.id) return;
+    P38.bid = d.id;
+    db.collection('broadcast_seen').doc(d.id + '_' + state.uid).get().then(function (r) {
+      if (r && r.exists) return;
+      p38Show(d);
+    }).catch(function () { p38Show(d); });
+  }).catch(function () {});
+}
+
+/* ---------------- شاشة المؤسس ---------------- */
+function p38Sheet() {
+  var o = $('p38-sheet');
+  if (o) return o;
+  o = document.createElement('div');
+  o.id = 'p38-sheet';
+  o.className = 'p38s';
+  o.innerHTML = '<div class="bx" id="p38-box"></div>';
+  document.body.appendChild(o);
+  o.addEventListener('click', function (e) { if (e.target === o) o.classList.remove('on'); });
+  return o;
+}
+
+function p38Compose() {
+  var o = p38Sheet();
+  var b = $('p38-box');
+  b.innerHTML =
+    '<div class="hd"><b>إعلان لكل الأعضاء</b><button id="p38-back" style="width:auto;padding:6px 12px;' +
+      'border-radius:10px;border:1px solid #2c2c36;background:none;color:#8a8478;font-family:Cairo,sans-serif;font-size:12px">رجوع</button></div>' +
+    '<div class="lab">نص الرسالة</div>' +
+    '<textarea id="p38-tx" rows="4" maxlength="300"></textarea>' +
+    '<div class="cnt" id="p38-cnt">٠ حرف من ٣٠٠</div>' +
+    '<div class="lab">لينك (اختياري)</div>' +
+    '<input id="p38-ln" inputmode="url" autocomplete="off">' +
+    '<div class="hint">لازم يبدأ بـ http أو https — أي لينك تاني هيترفض.</div>' +
+    '<div id="p38-btw" style="display:none">' +
+      '<div class="lab">كلام الزرار (اختياري)</div>' +
+      '<input id="p38-bt" maxlength="24" autocomplete="off">' +
+      '<div class="hint">لو سيبته فاضي هيظهر «افتح اللينك».</div>' +
+    '</div>' +
+    '<div class="warn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+      'stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;margin-top:3px"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 3V7L6 10H4a1 1 0 0 0-1 1z"/>' +
+      '<path d="M13 8a4 4 0 0 1 0 8"/><path d="M16 5.5a8 8 0 0 1 0 13"/></svg>' +
+      '<div>هتظهر لكل الأعضاء <b style="color:#E8CF7A">١٠ ثواني</b> فوق الشاشة الرئيسية أول ما يفتحوا التطبيق، مرة واحدة لكل عضو.</div></div>' +
+    '<div class="prevlab">معاينة زي ما هتظهر للأعضاء</div>' +
+    '<div id="p38-prev"></div>' +
+    '<button class="send" id="p38-send">انشر لكل الأعضاء</button>' +
+    '<div class="lk" id="p38-seenlink">مين شاف آخر إعلان</div>';
+  o.classList.add('on');
+  $('p38-back').onclick = function () { o.classList.remove('on'); };
+  var tx = $('p38-tx'), ln = $('p38-ln'), bt = $('p38-bt');
+  function paint() {
+    var t = tx.value.trim();
+    $('p38-cnt').textContent = ar(t.length) + ' حرف من ٣٠٠';
+    $('p38-btw').style.display = p38Link(ln.value) ? '' : 'none';
+    $('p38-prev').innerHTML = !t
+      ? '<div class="hint" style="text-align:center;margin:4px 0 2px">هيظهر هنا أول ما تكتب الرسالة</div>'
+      : '<div class="p38c" style="margin:0">' +
+          p38CardHTML({ text: t, link: ln.value, btn: bt.value }, true) + '</div>';
+  }
+  tx.oninput = paint;
+  ln.oninput = paint;
+  bt.oninput = paint;
+  paint();
+  $('p38-seenlink').onclick = function () {
+    db.collection('meta').doc('broadcast').get().then(function (s) {
+      if (!s.exists || !s.data().id) { toast('لسه مفيش إعلان اتبعت'); return; }
+      p38Seen(s.data().id);
+    }).catch(function () { toast('تعذّر التحميل'); });
+  };
+  $('p38-send').onclick = function () {
+    if (P38.busy) return;
+    var t = tx.value.trim();
+    var raw = ln.value.trim();
+    if (t.length < 2) { toast('اكتب نص الرسالة الأول'); return; }
+    if (t.length > 300) { toast('الرسالة طويلة — ٣٠٠ حرف بالكتير'); return; }
+    if (raw && !p38Link(raw)) { toast('اللينك مش مظبوط — لازم يبدأ بـ http أو https'); return; }
+    var id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var btn = $('p38-send');
+    P38.busy = true; btn.disabled = true; btn.textContent = 'بنشر…';
+    db.collection('meta').doc('broadcast').set({
+      id: id, text: t, link: p38Link(raw),
+      btn: p38Link(raw) ? bt.value.trim().slice(0, 24) : '',
+      at: FS.serverTimestamp(), by: state.uid
+    }).then(function () {
+      P38.busy = false; btn.disabled = false; btn.textContent = 'انشر لكل الأعضاء';
+      P38.bid = id;
+      toast('الإعلان اتنشر لكل الأعضاء ✓');
+      p38Seen(id);
+    }).catch(function (e) {
+      P38.busy = false; btn.disabled = false; btn.textContent = 'انشر لكل الأعضاء';
+      toast(authErrText(e));
+    });
+  };
+}
+
+/* مين شاف الإعلان */
+function p38Seen(bid) {
+  var o = p38Sheet();
+  var b = $('p38-box');
+  b.innerHTML = '<div class="hd"><b>مين شاف الإعلان</b><button id="p38-back2" style="width:auto;padding:6px 12px;' +
+    'border-radius:10px;border:1px solid #2c2c36;background:none;color:#8a8478;font-family:Cairo,sans-serif;font-size:12px">رجوع</button></div>' +
+    '<div id="p38-seenbox"><div class="spinner" style="margin:24px auto"></div></div>';
+  o.classList.add('on');
+  $('p38-back2').onclick = p38Compose;
+  db.collection('broadcast_seen').where('bid', '==', bid).get().then(function (s) {
+    var rows = [];
+    s.forEach(function (d) { var v = d.data() || {}; if (v.uid) rows.push(v); });
+    rows.sort(function (a, b2) {
+      var x = (a.at && a.at.seconds) || 0, y = (b2.at && b2.at.seconds) || 0;
+      return y - x;
+    });
+    var names = {};
+    var jobs = rows.slice(0, 60).map(function (r) {
+      return db.collection('users').doc(r.uid).get().then(function (u) {
+        if (u && u.exists) names[r.uid] = u.data().name || u.data().username || '';
+      }).catch(function () {});
+    });
+    Promise.all(jobs).then(function () {
+      var h = '<div class="kpi"><div><b>' + ar(rows.length) + '</b><span>شافوا</span></div></div>';
+      h += rows.length
+        ? rows.slice(0, 60).map(function (r) {
+            var n = names[r.uid] || 'عضو';
+            var when = r.at && r.at.seconds ? timeAgo(r.at) : '';
+            return '<div class="it"><div class="av">' + esc(String(n).charAt(0)) + '</div>' +
+              '<div class="nm">' + esc(n) + '</div><div class="tm">' + esc(when) + '</div></div>';
+          }).join('')
+        : '<div class="empty">لسه محد شاف الإعلان.</div>';
+      if (rows.length > 60) h += '<div class="hint" style="text-align:center;padding-top:10px">و' + ar(rows.length - 60) + ' كمان</div>';
+      $('p38-seenbox').innerHTML = h;
+    });
+  }).catch(function () { $('p38-seenbox').innerHTML = '<div class="empty">تعذّر التحميل.</div>'; });
+}
+
+/* زرار المؤسس في قائمة الملف */
+function p38Menu() {
+  var box = document.querySelector('#menu-sheet .sheetbox');
+  if (!box || box.querySelector('#p38-menu')) return;
+  if (typeof role !== 'function' || role() !== 'founder') return;
+  var b = document.createElement('button');
+  b.id = 'p38-menu';
+  b.textContent = 'إعلان للأعضاء';
+  var close = box.querySelector('#menu-close');
+  if (close) box.insertBefore(b, close); else box.appendChild(b);
+  b.onclick = function () {
+    var ms = $('menu-sheet'); if (ms) ms.classList.remove('show');
+    p38Compose();
+  };
+}
+
+(function p38Boot() {
+  var tries = 0;
+  var t = setInterval(function () {
+    tries++;
+    if (state.uid && db) {
+      clearInterval(t);
+      p38Load();
+      p38Menu();
+      var ms = $('menu-sheet');
+      if (ms && !ms.__p38) {
+        ms.__p38 = true;
+        new MutationObserver(function () {
+          if (ms.classList.contains('show')) p38Menu();
+        }).observe(ms, { attributes: true, attributeFilter: ['class'] });
+      }
+    } else if (tries > 60) clearInterval(t);
+  }, 500);
+})();
+
+
+/* ============================================================
+   أثر · الأرقام تبان لصاحبها بس + الإشعار بيفتح مكانه
+   ١) عدد المشاهدات والتفاعل: صاحب المنشور هو اللي بيشوفه،
+      أي عضو تاني مبيشوفش الأرقام (لا في استكشاف ولا في الرئيسية
+      ولا في الملف ولا في صفحة المنشور).
+   ٢) دوس على أي إشعار يوديك على مكانه: رسالة → الشات مع الشخص،
+      تفاعل/تعليق → المنشور نفسه، متابعة → ملفه.
+   ============================================================ */
+var P37 = { notifs: [] };
+
+/* ---------------- ١) الأرقام لصاحب المنشور بس ---------------- */
+(function p37Counts() {
+  if (typeof postCardHTML === 'function') {
+    var p37Card0 = postCardHTML;
+    postCardHTML = function (p, full) {
+      var h = p37Card0.apply(null, arguments);
+      if (!p || !h || p.uid === state.uid) return h;
+      // شيل رقم كل تفاعل من أزرار التفاعل
+      h = h.replace(/<button class="react-btn[\s\S]*?<\/button>/g, function (m) {
+        return m.replace(/\s*<b>[\s\S]*?<\/b>/, '');
+      });
+      // شيل رقم التعليقات
+      h = h.replace(/💬\s*[\d\u0660-\u0669\u06F0-\u06F9]+/g, '💬 تعليقات');
+      return h;
+    };
+  }
+})();
+
+/* صفوف الاستكشاف: «N قراءة» تبان لصاحب العمل بس */
+(function p37Shelf() {
+  if (typeof p4PaintShelves !== 'function') return;
+  var p37Shelf0 = p4PaintShelves;
+  p4PaintShelves = function () {
+    p37Shelf0.apply(null, arguments);
+    var box = $('p4-shelves');
+    if (!box) return;
+    var by = {};
+    (state.explorePosts || []).forEach(function (p) { by[p.id] = p; });
+    var mins = box.querySelectorAll('.p4-mini');
+    for (var i = 0; i < mins.length; i++) {
+      var p = by[mins[i].getAttribute('data-openpost')];
+      if (!p || p.uid === state.uid) continue;
+      var v = mins[i].querySelector('.p4-views');
+      if (v && v.parentNode) v.parentNode.removeChild(v);
+    }
+  };
+})();
+
+/* ---------------- ٢) الإشعارات ---------------- */
+function p37NotifLine(n) {
+  var nm = '<b>' + esc(n.fromName || 'حد') + '</b> ';
+  if (n.type === 'like') return nm + 'أعجبه عملك' + (n.postTitle ? ' «' + esc(n.postTitle) + '»' : '');
+  if (n.type === 'react') return nm + 'قال على عملك: «' + esc(n.text) + '»' + (n.postTitle ? ' — ' + esc(n.postTitle) : '');
+  if (n.type === 'comment') return nm + 'علّق: «' + esc(n.text) + '»';
+  if (n.type === 'follow') return nm + 'بدأ بمتابعتك';
+  if (n.type === 'dm') {
+    var t = String(n.text || '');
+    if (!t) return nm + 'بعتلك رسالة';
+    if (n.fromName && t.indexOf(n.fromName) === 0) return esc(t);
+    return nm + 'بعتلك رسالة — ' + esc(t);
+  }
+  if (n.type === 'mod') return esc(n.text);
+  return esc(n.text) || 'إشعار';
+}
+
+/* بندل العضو على المكان اللي هيوديه */
+function p37Target(n) {
+  if (!n) return '';
+  if (n.type === 'dm') return 'افتح الشات';
+  if (n.postId) return 'افتح العمل';
+  if (n.fromUid) return 'افتح الملف';
+  return '';
+}
+
+function p37Open(n) {
+  if (!n) return;
+  if (n.type === 'dm' && n.fromUid && typeof p5OpenChat === 'function') {
+    p5OpenChat(n.fromUid, n.fromName);
+    return;
+  }
+  if (n.postId) { go('post', n.postId); return; }
+  if (n.fromUid) { go('user', n.fromUid); return; }
+  toast('الإشعار ده مش مرتبط بحاجة');
+}
+
+function p37Notifs() {
+  var box = $('notif-list');
+  if (!box) return;
+  box.innerHTML = '<div class="spinner"></div>';
+  if (state.notifUnsub) state.notifUnsub();
+  state.notifUnsub = db.collection('activity').where('toUid', '==', state.uid).limit(60)
+    .onSnapshot(function (snap) {
+      var arr = [];
+      snap.forEach(function (d) { var o = d.data() || {}; o.id = d.id; arr.push(o); });
+      arr.sort(function (a, b) {
+        return ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0);
+      });
+      if (!arr.length) {
+        P37.notifs = [];
+        box.innerHTML = '<div class="empty">مفيش إشعارات لسه.</div>';
+        return;
+      }
+      P37.notifs = arr;
+      box.innerHTML = arr.map(function (n, i) {
+        var tgt = p37Target(n);
+        return '<div class="card row p37-n' + (n.read ? '' : ' unread') + '" data-p37n="' + i + '" style="cursor:pointer">' +
+          avatarHTML({ name: n.fromName, photoURL: n.fromPhoto }) +
+          '<div class="grow">' +
+            '<div style="font-size:14px">' + p37NotifLine(n) + '</div>' +
+            '<div class="muted" style="font-size:12px">' + timeAgo(n.createdAt) +
+              (tgt ? ' · <span style="color:var(--gold2)">' + tgt + '</span>' : '') + '</div>' +
+          '</div>' +
+          (n.read ? '' : '<span class="p37-dot" style="width:9px;height:9px;border-radius:50%;background:var(--gold);display:inline-block"></span>') +
+          '</div>';
+      }).join('');
+    }, function (e) {
+      box.innerHTML = '<div class="empty">' + esc(authErrText(e)) + '</div>';
+    });
+}
+loadNotifs = p37Notifs;
+
+document.addEventListener('click', function (e) {
+  var el = e.target && e.target.closest ? e.target.closest('[data-p37n]') : null;
+  if (!el) return;
+  var n = P37.notifs[+el.getAttribute('data-p37n')];
+  if (!n) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (!n.read) {
+    n.read = true;
+    el.classList.remove('unread');
+    var dot = el.querySelector('.p37-dot');
+    if (dot) dot.style.display = 'none';
+    try { db.collection('activity').doc(n.id).update({ read: true }).catch(function () {}); } catch (err) {}
+  }
+  p37Open(n);
+}, true);
+
+
 /* علامة إن النواة اتحمّلت — app-35 بيفحصها قبل ما يشتغل */
 P31.core = true;
