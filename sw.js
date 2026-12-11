@@ -1,6 +1,6 @@
 /* أثر — Service Worker
    نسخة الكاش: غيّر الرقم (v4, v5…) كل مرة ترفع تحديث كبير. */
-const CACHE = 'athar-v16';
+const CACHE = 'athar-v17';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg',
   './app-1.js', './app-2.js', './app-3.js', './app-4.js', './app-5.js', './app-6.js', './app-7.js', './app-8.js', './app-9.js', './firebase-config.js'];
 
